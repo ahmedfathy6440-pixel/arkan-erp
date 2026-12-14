@@ -1,0 +1,47 @@
+# Decisions
+
+Choices made while building version 1. Tell us which ones do not match how the center works.
+
+## Brand and design
+- There was no `/brand` folder. With the owner's approval, the logo, colours and fonts come from the existing Arkan ad set: midnight navy, cyan, gold, Montserrat and Cairo.
+- The logo was cut out of an ad image. Replace it with an original file in Settings, Center profile.
+- Cyan is used on navy only. On white it is too pale to read, so a deeper cyan is used for links and buttons.
+- `ui-ux-pro-max` was the only design skill used. Its generic blue palette and fonts were replaced by the brand.
+
+## Data
+- Data is saved in each tester's browser. Two people do not see each other's changes. Use Export and Import to share.
+- Roles are enforced in the browser only. This is a demo, not security. Do not enter real client data.
+- Demo phone numbers start with +971 50 000, which should not reach anyone. Type your own number in the WhatsApp window to receive a message.
+- The TRN, IBAN, bank and email of the center are demo values. The phone number is the one printed in the ads.
+
+## Contracts
+- The largest alert threshold (60 days) decides when a contract becomes Expiring soon.
+- An expired contract keeps its unit until it is renewed or terminated, because the team still has to contact the client.
+- Dates, rent and units cannot be edited after a contract is created. This keeps invoices and history correct. Use Renew or Terminate.
+- A draft does not hold its unit.
+- Terminating cancels payments due after that date. Money already owed stays.
+- The security deposit has no VAT. It follows the client through renewals and can be refunded on termination.
+
+## Payments and cheques
+- A payment covered by a cheque in hand is not counted as overdue. It shows as Cheque in hand.
+- The balance goes down when a cheque is deposited. It counts as collected when it clears. If it bounces, the balance returns.
+- A bounced cheque replaces the overdue alert for the same payment, so one problem shows once.
+- "6 overdue installments, 2 bounced cheques" in the brief was read as 6 in total, 2 of them because of bounced cheques.
+- A credit note cannot be larger than the unpaid part of its invoice. Refunds of paid invoices move to version 2.
+
+## Accounting
+- A tax invoice is issued by itself on the due date, or earlier if the client pays earlier or the accountant issues it.
+- Income counts on the invoice date. A yearly Ejari contract paid at once is counted in one month.
+- Card payments go to the bank account. Card fees are entered as an expense.
+- Deleting an expense posts a reversing entry.
+
+## Staff
+- Working days are Monday to Saturday, 09:00 to 18:00, with 10 minutes of grace. Change this in Settings.
+- One day of absence or unpaid leave costs 1/30 of basic salary and allowances.
+- Annual leave is 30 calendar days a year. Unused days do not carry over in this version.
+- Days without a check-in after the demo data was loaded count as absent.
+
+## Language
+- WhatsApp messages start in the language of the screen, English or Arabic, and can be switched in the message window.
+- Company names show in Arabic only when an Arabic name was entered.
+- Dates are always DD/MM/YYYY with the digits 0 to 9, in both languages.
