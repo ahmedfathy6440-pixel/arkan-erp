@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Paperclip, Plus, Trash2, X } from 'lucide-react';
+import { Paperclip, Plus, X } from 'lucide-react';
+import { DeleteButton } from './Delete';
 import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
 import * as ops from '../api/ops';
@@ -8,10 +9,10 @@ import type { Expense, ExpenseCategory, Invoice, PayMethod } from '../api/types'
 import { addDays, addMonths, monthOf, monthStart, today } from '../api/dates';
 import { go, useQuery } from '../router';
 import {
-  Button, Code, Confirm, DateField, DateInput, DateText, Empty, Facts, FilterSelect, IconButton, Modal, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Stat, StatStrip,
+  Button, Code, DateField, DateInput, DateText, Empty, Facts, FilterSelect, IconButton, Modal, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Stat, StatStrip,
   Status, Table, Tabs, TextField, TextLink, toast, useForm,
 } from '../ui/kit';
-import { CancelPayment, ChequeActions, METHOD, PaymentForm, zero } from './Money';
+import { DeletePayment, ChequeActions, METHOD, PaymentForm, zero } from './Money';
 import { FilesPanel } from './Files';
 
 export const CATEGORY: Record<ExpenseCategory, string> = { rent: 'Building rent', utilities: 'Utilities', salaries: 'Salaries', maintenance: 'Maintenance', marketing: 'Marketing', other: 'Other' };
@@ -52,7 +53,7 @@ function Invoices({ focus }: { focus?: string }) {
         { key: 'n', head: t('Number'), sort: (r) => r.i.number, cell: (r) => <TextLink to={`/print/invoice/${r.i.id}`}><Code>{r.i.number}</Code></TextLink> }, { key: 'd', head: t('Date'), sort: (r) => r.i.date, cell: (r) => <DateText d={r.i.date} /> }, { key: 'c', head: t('Client'), sort: (r) => name(r.client), cell: (r) => <TextLink to={`/clients/${r.i.clientId}`} className="block min-w-44 text-ink!">{name(r.client)}</TextLink> },
         { key: 'net', head: t('Before VAT'), sort: (r) => r.i.net, end: true, cell: (r) => <Money n={r.i.type === 'credit' ? -r.i.net : r.i.net} /> }, { key: 'v', head: t('VAT'), end: true, cell: (r) => <Money n={r.i.type === 'credit' ? -r.i.vat : r.i.vat} /> }, { key: 't', head: t('Total'), sort: (r) => r.i.total, end: true, cell: (r) => <Money strong n={r.i.type === 'credit' ? -r.i.total : r.i.total} /> },
         { key: 's', head: t('Status'), sort: (r) => r.st?.status ?? 'credit', cell: (r) => <Status s={r.st?.status ?? 'credit'} /> },
-        { key: 'a', head: t('Actions'), end: true, cell: (r) => r.st && r.st.balance > 0 ? <span className="inline-flex gap-1"><Button small onClick={() => setPay({ i: r.i, r: r.st! })}>{t('Pay')}</Button><Button small variant="ghost" onClick={() => setCredit(r.i)}>{t('Credit note')}</Button></span> : null },
+        { key: 'a', head: t('Actions'), end: true, cell: (r) => <span className="inline-flex gap-1">{r.st && r.st.balance > 0 && <><Button small onClick={() => setPay({ i: r.i, r: r.st! })}>{t('Pay')}</Button><Button small variant="ghost" onClick={() => setCredit(r.i)}>{t('Credit note')}</Button></>}<DeleteButton name={r.i.number} body="The invoice and its credit notes are removed from the accounts." perm="accounting" onDelete={(d) => ops.deleteInvoice(d, r.i.id)} /></span> },
       ]} />
       {add && <InvoiceForm onClose={() => setAdd(false)} />}{credit && <CreditForm inv={credit} onClose={() => setCredit(null)} />}{pay && <PaymentForm clientId={pay.i.clientId} contractId={pay.i.contractId} target={pay.r} onClose={() => setPay(null)} />}
     </Panel>
@@ -95,7 +96,7 @@ function Payments() {
       <div className="flex flex-wrap gap-2 border-b border-line p-3"><SearchBox value={q.get('q') ?? ''} onChange={(v) => set({ q: v })} placeholder={t('Search receipt, client or reference')} /><FilterSelect label={t('Method')} value={method} onChange={(v) => set({ method: v })} options={[['', t('All methods')], ...(Object.keys(METHOD) as PayMethod[]).map((m): [string, string] => [m, t(METHOD[m])])]} /></div>
       <Table label={t('Payments received')} rows={rows} rowKey={(p) => p.id} initialSort={['d', -1]} empty={<Empty title={t('No payments to show')} body={t('Press Record payment when a client pays.')} />} cols={[
         { key: 'n', head: t('Receipt'), sort: (p) => p.receiptNo, cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), sort: (p) => p.date, cell: (p) => <DateText d={p.date} /> }, { key: 'c', head: t('Client'), sort: (p) => name(byId(db.clients, p.clientId)), cell: (p) => <TextLink to={`/clients/${p.clientId}`} className="block min-w-44 text-ink!">{name(byId(db.clients, p.clientId))}</TextLink> },
-        { key: 'm', head: t('Method'), sort: (p) => p.method, cell: (p) => <span className="whitespace-nowrap">{t(METHOD[p.method])}</span> }, { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), sort: (p) => p.amount, end: true, cell: (p) => <Money strong n={p.amount} /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
+        { key: 'm', head: t('Method'), sort: (p) => p.method, cell: (p) => <span className="whitespace-nowrap">{t(METHOD[p.method])}</span> }, { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), sort: (p) => p.amount, end: true, cell: (p) => <Money strong n={p.amount} /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <DeletePayment p={p} /> },
       ]} />
       {who && <ChooseDebtor onClose={() => setWho(false)} onPick={(id) => { setWho(false); setClient(id); }} />}{client && <PaymentForm clientId={client} contractId={null} onClose={() => setClient(null)} />}
     </Panel>
@@ -123,7 +124,7 @@ function Cheques() {
 
 /* ---------- expenses ---------- */
 function Expenses() {
-  const { t } = useI18n(); const db = useDb(); const [q, set] = useQuery(); const cat = q.get('cat') ?? ''; const from = q.get('from') ?? addMonths(monthStart(monthOf(today())), -2), to = q.get('to') ?? today(); const [add, setAdd] = useState(false); const [del, setDel] = useState<Expense | null>(null); const [files, setFiles] = useState<Expense | null>(null);
+  const { t } = useI18n(); const db = useDb(); const [q, set] = useQuery(); const cat = q.get('cat') ?? ''; const from = q.get('from') ?? addMonths(monthStart(monthOf(today())), -2), to = q.get('to') ?? today(); const [add, setAdd] = useState(false); const [files, setFiles] = useState<Expense | null>(null);
   const rows = db.expenses.filter((e) => e.date >= from && e.date <= to && (!cat || e.category === cat));
   return (
     <Panel flush title={t('Expenses')} actions={<Button variant="primary" small icon={Plus} onClick={() => setAdd(true)}>{t('Add expense')}</Button>}>
@@ -131,11 +132,10 @@ function Expenses() {
       <Table label={t('Expenses')} rows={rows} rowKey={(e) => e.id} initialSort={['d', -1]} empty={<Empty title={t('No expenses in this period')} body={t('Change the period, or add an expense.')} />} cols={[
         { key: 'd', head: t('Date'), sort: (e) => e.date, cell: (e) => <DateText d={e.date} /> }, { key: 'c', head: t('Category'), sort: (e) => e.category, cell: (e) => <span className="whitespace-nowrap">{t(CATEGORY[e.category])}</span> }, { key: 'x', head: t('Description'), cell: (e) => <span className="block min-w-44">{t(e.description)}{e.supplier && <span className="block text-sm text-ink-2">{t(e.supplier)}</span>}</span> }, { key: 'm', head: t('Method'), cell: (e) => <span className="whitespace-nowrap">{t(METHOD[e.method])}</span> },
         { key: 'n', head: t('Before VAT'), sort: (e) => e.net, end: true, cell: (e) => <Money n={e.net} /> }, { key: 'v', head: t('VAT'), end: true, cell: (e) => <Money n={e.vat} /> }, { key: 't', head: t('Total'), sort: (e) => e.total, end: true, cell: (e) => <Money strong n={e.total} /> },
-        { key: 'a', head: t('Actions'), end: true, cell: (e) => <span className="inline-flex"><IconButton label={t('Attachments ({n})', { n: db.files.filter((f) => f.ownerId === e.id).length })} icon={Paperclip} onClick={() => setFiles(e)} />{!e.payrollRunId && <IconButton label={t('Delete expense')} icon={Trash2} className="hover:bg-bad-soft hover:text-bad" onClick={() => setDel(e)} />}</span> },
+        { key: 'a', head: t('Actions'), end: true, cell: (e) => <span className="inline-flex"><IconButton label={t('Attachments ({n})', { n: db.files.filter((f) => f.ownerId === e.id).length })} icon={Paperclip} onClick={() => setFiles(e)} /><DeleteButton name={t(e.description)} body="The expense is removed from the accounts." perm="accounting" onDelete={(d) => ops.deleteExpense(d, e.id)} /></span> },
       ]} foot={<tr><td className="px-4 py-2.5" colSpan={4}>{t('Total')}</td><td className="px-3 text-end"><Money n={sum(rows, (e) => e.net)} /></td><td className="px-3 text-end"><Money n={sum(rows, (e) => e.vat)} /></td><td className="px-3 text-end"><Money n={sum(rows, (e) => e.total)} /></td><td /></tr>} />
       {add && <ExpenseForm onClose={() => setAdd(false)} />}
       {files && <Modal title={t('Attachments')} onClose={() => setFiles(null)}><div className="overflow-y-auto p-5"><div className="mb-4"><Facts items={[[t('Description'), t(files.description)], [t('Date'), <DateText d={files.date} />], [t('Total'), <Money n={files.total} />]]} /></div><FilesPanel bare ownerType="expense" ownerId={files.id} perm="accounting" /></div></Modal>}
-      {del && <Confirm title={t('Delete this expense?')} body={t('The expense is removed and a reversing entry is posted to the ledger.')} submit={t('Delete expense')} onClose={() => setDel(null)} onConfirm={() => { run('accounting', (d) => ops.voidExpense(d, del.id)); toast(t('Expense deleted')); }} />}
     </Panel>
   );
 }

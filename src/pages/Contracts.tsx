@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Ban, Banknote, FileText, Landmark, Pencil, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
+import { Ban, Banknote, FileText, Landmark, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
+import { DeleteButton } from './Delete';
 import { useCan } from '../App';
 import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
@@ -9,13 +10,13 @@ import type { Contract, PaymentPlan, PayMethod, UnitType } from '../api/types';
 import { addDays, addMonths, diffDays, isDate, today } from '../api/dates';
 import { go, useQuery } from '../router';
 import {
-  Badge, Button, CheckField, Code, Confirm, DateField, DateText, Empty, Facts, FilterSelect, LinkButton, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Stat,
+  Badge, Button, CheckField, Code, DateField, DateText, Empty, Facts, FilterSelect, LinkButton, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Stat,
   StatStrip, Status, Table, TextField, TextLink, toast, useAct, useForm, type Column,
 } from '../ui/kit';
 import { TYPE_LABEL } from './Dashboard';
 import { Activity, FilesPanel } from './Files';
 import { ClientForm } from './Clients';
-import { BANKS, CancelPayment, ChequeActions, ChequeForm, METHOD, PaymentForm, PLAN, zero } from './Money';
+import { BANKS, DeletePayment, ChequeActions, ChequeForm, METHOD, PaymentForm, PLAN, zero } from './Money';
 
 const RENTABLE = ['ejari', 'office', 'dedicated', 'flexi'] as const;
 const NO_FILTERS = { q: '', type: '', status: '', days: '', overdue: '' };
@@ -41,6 +42,7 @@ export function ContractsPage() {
     { key: 'status', head: t('Status'), sort: (r) => r.status, cell: (r) => <Status s={r.status} /> },
     { key: 'rent', head: t('Rent'), sort: (r) => r.c.rent, end: true, cell: (r) => <Money n={r.c.rent} /> },
     { key: 'due', head: t('Overdue'), sort: (r) => r.tot.overdue, end: true, cell: (r) => (r.tot.overdue ? <Money n={r.tot.overdue} tone="bad" /> : '-') },
+    { key: 'x', head: t('Actions'), end: true, cell: (r) => <DeleteButton name={r.c.number} body="Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead." perm="contracts.manage" onDelete={(d) => ops.deleteContract(d, r.c.id)} /> },
   ];
   const filtered = Object.keys(NO_FILTERS).some((k) => g(k)); const overdue = sum(rows, (r) => r.tot.overdue);
   const create = <Button variant="primary" icon={Plus} onClick={() => set({ new: '1' })}>{t('New contract')}</Button>;
@@ -168,7 +170,7 @@ export function ContractPage({ id }: { id: string }) {
         {latest && <LinkButton icon={FileText} to={`/print/invoice/${latest.id}`}>{t('Print tax invoice')}</LinkButton>}
         {create && <Button icon={Pencil} onClick={() => setDlg('edit')}>{t('Edit')}</Button>}
         {live && can('contracts.manage') && <Button variant="danger" icon={Ban} onClick={() => setDlg('end')}>{t('Terminate')}</Button>}
-        {can('contracts.manage') && !c.nextContractId && <Button variant="danger" icon={Trash2} onClick={() => setDlg('delete')}>{t(c.stored === 'draft' ? 'Delete draft' : 'Delete contract')}</Button>}
+        <DeleteButton big name={c.number} body="Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead." perm="contracts.manage" onDelete={(d) => ops.deleteContract(d, id)} after={() => go('/contracts')} />
       </PageHead>
       <StatStrip cols="grid-cols-2 lg:grid-cols-4">
         <Stat label={t('Total with VAT and deposit')} value={<Money n={tot.total} />} /><Stat label={t('Paid')} value={<Money n={tot.paid} />} /><Stat label={t('Open balance')} value={<Money n={tot.balance} />} />
@@ -196,7 +198,7 @@ export function ContractPage({ id }: { id: string }) {
           </Panel>
           <Panel flush title={t('Payments received')}><Table label={t('Payments received')} rows={pays} rowKey={(p) => p.id} empty={<p className="px-4 py-5 text-ink-2">{t('No payments recorded yet.')}</p>} cols={[
             { key: 'no', head: t('Receipt'), cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), cell: (p) => <DateText d={p.date} /> }, { key: 'm', head: t('Method'), cell: (p) => t(METHOD[p.method]) },
-            { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
+            { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <DeletePayment p={p} /> },
           ]} /></Panel>
         </div>
         <div className="grid min-w-0 items-start gap-5 md:max-2xl:grid-cols-3">
@@ -214,7 +216,6 @@ export function ContractPage({ id }: { id: string }) {
       {dlg === 'cheque' && <ChequeForm contractId={id} onClose={() => setDlg(null)} />}
       {dlg === 'end' && <Terminate c={c} held={held} onClose={() => setDlg(null)} />}
       {dlg === 'edit' && <EditContract c={c} onClose={() => setDlg(null)} />}
-      {dlg === 'delete' && <Confirm title={t('Delete contract {number}?', { number: c.number })} body={t('Use this only for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. If money was received, cancel those payments first. To end a real contract, use Terminate instead. This cannot be undone.')} submit={t('Delete contract')} onClose={() => setDlg(null)} onConfirm={() => { run('contracts.manage', (d) => ops.deleteContract(d, id)); toast(t('Contract deleted')); go('/contracts'); }} />}
     </>
   );
 }

@@ -6,7 +6,8 @@ import * as ops from '../api/ops';
 import { byId, chequeState, installmentState, receivables, sum, type Receivable } from '../api/engine';
 import type { Cheque, Payment, PaymentPlan, PayMethod } from '../api/types';
 import { dmy, today } from '../api/dates';
-import { Button, Confirm, DateField, ModalForm, Money, NumberField, SelectField, TextField, toast, useAct, useForm } from '../ui/kit';
+import { DeleteButton } from './Delete';
+import { Button, DateField, ModalForm, Money, NumberField, SelectField, TextField, toast, useAct, useForm } from '../ui/kit';
 
 export const PLAN: Record<PaymentPlan, string> = { one: 'One payment', quarterly: 'Quarterly', monthly: 'Monthly', pdc: 'Post-dated cheques' };
 export const METHOD: Record<PayMethod, string> = { bank: 'Bank transfer', cash: 'Cash', card: 'Card', cheque: 'Cheque' };
@@ -53,14 +54,14 @@ export function ChequeForm({ contractId, onClose }: { contractId: string; onClos
 
 /** Moves a cheque through Pending, Deposited, Cleared and Bounced. Only the steps that make sense now are offered. */
 export function ChequeActions({ q }: { q: Cheque }) {
-  const { t } = useI18n(); const db = useDb(); const can = useCan(); const act = useAct(); const [dlg, setDlg] = useState<'bounce' | 'return' | null>(null); const f = useForm({ date: today(), note: '' });
+  const { t } = useI18n(); const db = useDb(); const can = useCan(); const act = useAct(); const [dlg, setDlg] = useState<'bounce' | null>(null); const f = useForm({ date: today(), note: '' });
   if (!can('payments')) return null;
   const s = chequeState(db, q); const due = q.date <= today();
   return (
     <span className="inline-flex flex-wrap justify-end gap-1">
       {s === 'pending' && due && <Button small onClick={() => act(() => run('payments', (d) => ops.depositCheque(d, q.id, today())), 'Cheque deposited')}>{t('Deposit')}</Button>}
       {s === 'deposited' && <Button small onClick={() => act(() => run('payments', (d) => ops.clearCheque(d, q.id, today())), 'Cheque cleared')}>{t('Mark cleared')}</Button>}
-      {((s === 'pending' && !due) || s === 'returned') && <Button small variant="ghost" onClick={() => setDlg('return')}>{t('Return to client')}</Button>}
+      {(s === 'pending' || s === 'returned' || s === 'bounced') && <DeleteButton name={q.number} body="The cheque is removed. If it was pending, the payment it covered is no longer covered." perm="payments" onDelete={(d) => ops.deleteCheque(d, q.id)} />}
       {((s === 'pending' && due) || s === 'deposited' || s === 'cleared') && <Button small variant="danger" onClick={() => setDlg('bounce')}>{t('Mark bounced')}</Button>}
       {dlg === 'bounce' && (
         <ModalForm danger title={t('Mark cheque {number} as bounced', { number: q.number })} submit={t('Mark bounced')} onClose={() => setDlg(null)} onSubmit={() => { run('payments', (d) => ops.bounceCheque(d, q.id, f.v.date, f.v.note)); toast(t('Cheque bounced. The amount is owed again and an alert was raised.')); setDlg(null); }}>
@@ -68,21 +69,9 @@ export function ChequeActions({ q }: { q: Cheque }) {
           <DateField label={t('Date')} {...f.bind('date')} errors={['The date cannot be in the future.']} /><TextField label={t('Reason from the bank')} {...f.bind('note')} />
         </ModalForm>
       )}
-      {dlg === 'return' && <Confirm title={t('Return cheque {number}?', { number: q.number })} body={t('The cheque is removed from the schedule and the installment is no longer covered.')} submit={t('Return to client')} onClose={() => setDlg(null)} onConfirm={() => { run('payments', (d) => ops.returnCheque(d, q.id)); toast(t('Cheque returned')); }} />}
     </span>
   );
 }
 
-/** A small button that undoes a payment entered by mistake. */
-export function CancelPayment({ p }: { p: Payment }) {
-  const { t, money } = useI18n(); const can = useCan(); const [open, setOpen] = useState(false); const f = useForm({ reason: '' });
-  if (!can('payments') || p.status === 'reversed' || p.chequeId) return null;
-  return (
-    <>
-      <Button small variant="ghost" className="text-bad hover:bg-bad-soft" onClick={() => setOpen(true)}>{t('Cancel payment')}</Button>
-      {open && <ModalForm danger cols={false} title={t('Cancel receipt {number}?', { number: p.receiptNo })} submit={t('Cancel payment')} onClose={() => setOpen(false)} onSubmit={() => { run('payments', (d) => ops.cancelPayment(d, p.id, f.v.reason)); toast(t('Payment cancelled. The amount is owed again.')); setOpen(false); }}>
-        <div className="space-y-4 text-start"><p className="text-ink-2">{t('{amount} goes back to the client balance and is removed from the accounts. The receipt stays in the list marked Cancelled.', { amount: money(p.amount) })}</p><TextField label={t('Reason')} required {...f.bind('reason')} placeholder={t('For example: entered twice')} errors={['Enter a reason.']} /></div>
-      </ModalForm>}
-    </>
-  );
-}
+/** Deleting a payment puts the amount back on the client balance. */
+export const DeletePayment = ({ p }: { p: Payment }) => <DeleteButton name={p.receiptNo} body="The payment is removed from the accounts and the amount is owed again." perm="payments" onDelete={(d) => ops.deletePayment(d, p.id)} />;

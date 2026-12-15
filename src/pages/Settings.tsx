@@ -3,7 +3,8 @@ import { CircleAlert, Download, Pencil, Plus, RotateCcw, Upload } from 'lucide-r
 import { Logo, useUser } from '../App';
 import { useI18n, type Params } from '../i18n';
 import { clearAll, exportJson, importJson, resetDemo, run, useDb } from '../api/store';
-import { formatNumber, saveSettings, saveUser, setEjariPrefix } from '../api/ops';
+import { deleteUser, formatNumber, saveSettings, saveUser, setEjariPrefix } from '../api/ops';
+import { DeleteButton } from './Delete';
 import { AppError } from '../api/engine';
 import { ROLE_ABOUT, ROLE_NAME } from '../api/permissions';
 import type { Role, Settings, User } from '../api/types';
@@ -55,10 +56,10 @@ function Numbers() {
   );
 }
 function UsersTab() {
-  const { t, name } = useI18n(); const db = useDb(); const [edit, setEdit] = useState<User | 'new' | null>(null);
+  const { t, name } = useI18n(); const db = useDb(); const me = useUser(); const [edit, setEdit] = useState<User | 'new' | null>(null);
   return (
     <Panel flush title={t('Users and roles')} actions={<Button variant="primary" small icon={Plus} onClick={() => setEdit('new')}>{t('Add user')}</Button>}>
-      <Table label={t('Users and roles')} rows={db.users} rowKey={(u) => u.id} empty={null} cols={[{ key: 'n', head: t('Name'), cell: (u) => <span className="font-semibold whitespace-nowrap">{name(u)}</span> }, { key: 'e', head: t('Email'), cell: (u) => <bdi>{u.email}</bdi> }, { key: 'r', head: t('Role'), cell: (u) => <span className="block min-w-44">{t(ROLE_NAME[u.role])}<span className="block text-sm text-ink-2">{t(ROLE_ABOUT[u.role])}</span></span> }, { key: 's', head: t('Status'), cell: (u) => <Badge tone={u.active ? 'ok' : 'idle'}>{t(u.active ? 'Active' : 'Blocked')}</Badge> }, { key: 'a', head: t('Actions'), end: true, cell: (u) => <Button small icon={Pencil} onClick={() => setEdit(u)}>{t('Edit')}</Button> }]} />
+      <Table label={t('Users and roles')} rows={db.users} rowKey={(u) => u.id} empty={null} cols={[{ key: 'n', head: t('Name'), cell: (u) => <span className="font-semibold whitespace-nowrap">{name(u)}</span> }, { key: 'e', head: t('Email'), cell: (u) => <bdi>{u.email}</bdi> }, { key: 'r', head: t('Role'), cell: (u) => <span className="block min-w-44">{t(ROLE_NAME[u.role])}<span className="block text-sm text-ink-2">{t(ROLE_ABOUT[u.role])}</span></span> }, { key: 's', head: t('Status'), cell: (u) => <Badge tone={u.active ? 'ok' : 'idle'}>{t(u.active ? 'Active' : 'Blocked')}</Badge> }, { key: 'a', head: t('Actions'), end: true, cell: (u) => <span className="inline-flex gap-1"><Button small icon={Pencil} onClick={() => setEdit(u)}>{t('Edit')}</Button><DeleteButton name={name(u)} body="This login is removed. The person can no longer sign in." perm="settings" onDelete={(d) => deleteUser(d, u.id, me.id)} /></span> }]} />
       <p className="border-t border-line px-4 py-3 text-sm text-ink-2">{t('Demo logins only protect this browser. Do not use real passwords in this test version.')}</p>{edit && <UserForm u={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
     </Panel>
   );

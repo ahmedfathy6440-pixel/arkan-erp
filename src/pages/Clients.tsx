@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Banknote, Mail, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { Banknote, Mail, MessageCircle, Pencil, Phone, Plus } from 'lucide-react';
+import { DeleteButton } from './Delete';
 import { useAlerts, useCan } from '../App';
 import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
@@ -8,10 +9,10 @@ import { byId, contractStatus, receivables, totals, unitCodes } from '../api/eng
 import { diffDays, today } from '../api/dates';
 import { go, useQuery } from '../router';
 import {
-  Badge, Button, Code, Confirm, DateField, DateText, Empty, Facts, FilterSelect, LinkButton, ModalForm, Money, PageHead, Panel, SearchBox, SelectField, Stat, StatStrip, Status, Table, TextField, TextLink, toast, useForm,
+  Badge, Button, Code, DateField, DateText, Empty, Facts, FilterSelect, LinkButton, ModalForm, Money, PageHead, Panel, SearchBox, SelectField, Stat, StatStrip, Status, Table, TextField, TextLink, toast, useForm,
 } from '../ui/kit';
 import { AlertRow } from './Alerts';
-import { CancelPayment, METHOD, PaymentForm } from './Money';
+import { DeletePayment, METHOD, PaymentForm } from './Money';
 import { Activity, FilesPanel } from './Files';
 import { waLink } from './messages';
 
@@ -39,6 +40,7 @@ export function ClientsPage() {
           { key: 'contact', head: t('Contact person'), sort: (r) => t(r.c.contact), cell: (r) => <span className="whitespace-nowrap">{t(r.c.contact)}</span> }, { key: 'phone', head: t('Phone'), cell: (r) => <Code>{r.c.phone}</Code> },
           { key: 'lic', head: t('License expiry'), sort: (r) => r.c.licenseExpiry, cell: (r) => <Expiry d={r.c.licenseExpiry} /> }, { key: 'units', head: t('Units'), sort: (r) => r.units, end: true, cell: (r) => <span className="num">{r.units}</span> },
           { key: 'bal', head: t('Open balance'), sort: (r) => r.tot.balance, end: true, cell: (r) => <Money n={r.tot.balance} /> }, { key: 'due', head: t('Overdue'), sort: (r) => r.tot.overdue, end: true, cell: (r) => (r.tot.overdue ? <Money n={r.tot.overdue} tone="bad" /> : '-') },
+          { key: 'x', head: t('Actions'), end: true, cell: (r) => <DeleteButton name={name(r.c)} body="The client and their files are removed. Delete their contracts and invoices first." perm="contracts.manage" onDelete={(d) => deleteClient(d, r.c.id)} /> },
         ]} />
       </Panel>
       {add && <ClientForm onClose={() => setAdd(false)} onSaved={(id) => go(`/clients/${id}`)} />}
@@ -77,7 +79,7 @@ export function ClientPage({ id }: { id: string }) {
         {tot.balance > 0 && can('payments') && <Button icon={Banknote} variant={can('contracts.create') ? 'secondary' : 'primary'} onClick={() => setDlg('pay')}>{t('Record payment')}</Button>}
         <LinkButton external icon={MessageCircle} to={waLink(c.phone, '')}>{t('WhatsApp')}</LinkButton>
         {can('clients.edit') && <Button icon={Pencil} onClick={() => setDlg('edit')}>{t('Edit')}</Button>}
-        {can('contracts.manage') && !contracts.length && !invoices.length && <Button variant="danger" icon={Trash2} onClick={() => setDlg('delete')}>{t('Delete')}</Button>}
+        <DeleteButton big name={name(c)} body="The client and their files are removed. Delete their contracts and invoices first." perm="contracts.manage" onDelete={(d) => deleteClient(d, id)} after={() => go('/clients')} />
       </PageHead>
       <StatStrip cols="grid-cols-2 lg:grid-cols-4">
         <Stat label={t('Open balance')} value={<Money n={tot.balance} />} /><Stat label={t('Overdue')} value={<Money n={tot.overdue} />} tone={tot.overdue ? 'bad' : undefined} /><Stat label={t('Paid so far')} value={<Money n={tot.paid} />} />
@@ -96,7 +98,7 @@ export function ClientPage({ id }: { id: string }) {
           ]} /></Panel>
           <Panel flush title={t('Payments received')}><Table page={10} label={t('Payments received')} rows={pays} rowKey={(p) => p.id} empty={<p className="px-4 py-5 text-ink-2">{t('No payments recorded yet.')}</p>} cols={[
             { key: 'no', head: t('Receipt'), cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), cell: (p) => <DateText d={p.date} /> }, { key: 'm', head: t('Method'), cell: (p) => t(METHOD[p.method]) },
-            { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
+            { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <DeletePayment p={p} /> },
           ]} /></Panel>
         </div>
         <div className="grid min-w-0 gap-5">
@@ -108,7 +110,6 @@ export function ClientPage({ id }: { id: string }) {
       </div>
       {dlg === 'edit' && <ClientForm id={id} onClose={() => setDlg(null)} />}
       {dlg === 'pay' && <PaymentForm clientId={id} contractId={null} onClose={() => setDlg(null)} />}
-      {dlg === 'delete' && <Confirm title={t('Delete this client?')} body={t('The client and their files are removed. This cannot be undone.')} submit={t('Delete')} onClose={() => setDlg(null)} onConfirm={() => { run('contracts.manage', (d) => deleteClient(d, id)); toast(t('Client deleted')); go('/clients'); }} />}
     </>
   );
 }

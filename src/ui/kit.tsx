@@ -114,17 +114,19 @@ export function Table<R>({ rows, cols, rowKey, empty, page = 25, label, foot, in
   }, [rows, sort, cols]);
   const pages = Math.max(1, Math.ceil(sorted.length / page)); const p = Math.min(pg, pages - 1);
   if (!rows.length) return <>{empty}</>;
+  // The actions column stays in view on narrow screens, so Delete and friends never hide off to the side.
+  const pin = (c: Column<R>) => ['a', 'act', 'x', 'del'].includes(c.key) && c === cols[cols.length - 1];
   return (
     <div>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
         <table className="w-full border-collapse text-[14.5px]">
           <thead><tr className="bg-sunken text-ink-2">{cols.map((c) => {
             const on = sort?.[0] === c.key;
-            return <th key={c.key} scope="col" aria-sort={on ? (sort![1] === 1 ? 'ascending' : 'descending') : undefined} className={cx('border-b border-line px-3 py-2 text-[13px] font-semibold whitespace-nowrap first:ps-4 last:pe-4', c.end ? 'text-end' : 'text-start')}>
+            return <th key={c.key} scope="col" aria-sort={on ? (sort![1] === 1 ? 'ascending' : 'descending') : undefined} className={cx('border-b border-line px-3 py-2 text-[13px] font-semibold whitespace-nowrap first:ps-4 last:pe-4', c.end ? 'text-end' : 'text-start', pin(c) && 'sticky end-0 z-[1] bg-sunken')}>
               {c.sort ? <button type="button" className="inline-flex min-h-7 items-center gap-1 hover:text-ink" onClick={() => setSort(on && sort![1] === 1 ? [c.key, -1] : [c.key, 1])}>{c.head}{on ? (sort![1] === 1 ? <ArrowUp size={13} aria-hidden /> : <ArrowDown size={13} aria-hidden />) : null}</button> : c.head}
             </th>;
           })}</tr></thead>
-          <tbody>{sorted.slice(p * page, p * page + page).map((r) => <tr key={rowKey(r)} className="border-b border-line last:border-0 hover:bg-sunken">{cols.map((c) => <td key={c.key} className={cx('px-3 py-2.5 align-middle first:ps-4 last:pe-4', c.end && 'text-end')}>{c.cell(r)}</td>)}</tr>)}</tbody>
+          <tbody>{sorted.slice(p * page, p * page + page).map((r) => <tr key={rowKey(r)} className="border-b border-line bg-surface last:border-0 hover:bg-sunken">{cols.map((c) => <td key={c.key} className={cx('px-3 py-2.5 align-middle first:ps-4 last:pe-4', c.end && 'text-end', pin(c) && 'sticky end-0 z-[1] bg-inherit shadow-[-8px_0_8px_-8px_rgb(0_13_32/0.18)] rtl:shadow-[8px_0_8px_-8px_rgb(0_13_32/0.18)]')}>{c.cell(r)}</td>)}</tr>)}</tbody>
           {foot && <tfoot className="border-t-2 border-line-strong bg-sunken font-bold">{foot}</tfoot>}
         </table>
       </div>

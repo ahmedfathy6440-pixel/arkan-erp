@@ -35,16 +35,16 @@ await test(1, 'Fresh browser starts empty, every screen works, real data can be 
   const inv = await read((d) => d.invoices.length); ok(inv === 1, 'no invoice'); await page.getByRole('link', { name: 'Print tax invoice' }).click(); await page.getByRole('heading', { name: 'Tax invoice' }).waitFor(); ok(!(await page.locator('article').innerText()).includes('Bank details'), 'empty bank block');
   // Undo mistakes: pay, cancel the payment, delete the contract, delete the client.
   await page.goBack(); await page.getByRole('heading', { name: 'Payment schedule' }).waitFor(); await page.getByRole('button', { name: 'Record payment' }).first().click(); await dialog().getByLabel('Amount (AED)').fill('1000'); await dialog().getByRole('button', { name: 'Save payment' }).click();
-  await page.getByRole('button', { name: 'Cancel payment' }).click(); await dialog().getByLabel('Reason').fill('Entered by mistake'); await dialog().getByRole('button', { name: 'Cancel payment' }).click(); await page.getByText('Cancelled or bounced').first().waitFor();
-  await page.getByRole('button', { name: 'Delete contract' }).click(); await dialog().getByRole('button', { name: 'Delete contract' }).click(); await page.getByRole('heading', { name: 'Contracts' }).waitFor();
-  await go('/clients'); await page.getByRole('link', { name: 'First Real Client LLC' }).click(); await page.getByRole('button', { name: 'Delete' }).click(); await dialog().getByRole('button', { name: 'Delete' }).click(); await page.getByRole('heading', { name: 'Clients' }).waitFor();
+  await page.locator('tr', { hasText: 'RC-' }).getByRole('button', { name: 'Delete' }).click(); await dialog().getByRole('button', { name: 'Delete' }).click(); await page.getByText('No payments recorded yet.').waitFor();
+  await page.locator('main header').getByRole('button', { name: 'Delete' }).click(); await dialog().getByRole('button', { name: 'Delete' }).click(); await page.getByRole('heading', { name: 'Contracts' }).waitFor();
+  await go('/clients'); await page.locator('tr', { hasText: 'First Real Client LLC' }).getByRole('button', { name: 'Delete' }).click(); await dialog().getByRole('button', { name: 'Delete' }).click(); await page.getByText('No clients to show').waitFor();
   const left = await read((d) => [d.clients.length, d.contracts.length, d.invoices.length, d.payments.length, d.units.filter((u) => !u.archived).length]); ok(left.join() === '0,0,0,0,20', `left ${left}`);
   // A browser that still has the old demo data is cleared once.
   await page.evaluate(async () => { const r = indexedDB.open('arkan-erp'); await new Promise((s) => { r.onsuccess = s; }); const tx = r.result.transaction('kv', 'readwrite'); const st = tx.objectStore('kv'); const g = st.get('db'); await new Promise((s) => { g.onsuccess = s; }); const v = g.result.value; delete v.settings.dataMode; st.put({ key: 'db', value: v }); await new Promise((s) => { tx.oncomplete = s; }); r.result.close(); });
   await page.reload(); await page.getByRole('button', { name: 'owner@demo' }).waitFor(); ok((await read((d) => d.clients.length)) === 0, 'old data kept');
   // The 13 tests below need the demo data, loaded the way a trainer would.
   await login('owner@demo'); await go('/settings/data'); await page.getByRole('button', { name: 'Load demo data' }).first().click(); await dialog().getByRole('button', { name: 'Load demo data' }).click(); await page.getByText('Demo data loaded', { exact: true }).waitFor(); await page.waitForTimeout(300);
-  ok((await bell()) > 5, 'bell is empty'); return `empty, ${empty.length} screens fine, contract and payment entered then undone, old demo cleared`;
+  ok((await bell()) > 5, 'bell is empty'); return `empty, ${empty.length} screens fine, contract and payment entered then deleted, old demo cleared`;
 });
 
 await test(2, 'Ejari desks 120 to 150, then 50 is refused', async () => {

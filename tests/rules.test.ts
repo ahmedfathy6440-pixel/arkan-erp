@@ -113,20 +113,35 @@ describe('money', () => {
   });
 });
 
-describe('undo mistakes', () => {
-  it('cancels a payment, then deletes the contract and the client', () => {
+describe('delete', () => {
+  it('payment, then contract, then client, with the books balanced at each step', () => {
     const { c, k } = newEjari(200); const bal = () => E.totals(E.receivables(db, { contractId: k.id })).balance; const b0 = bal();
     const p = ops.recordPayment(db, { clientId: c.id, contractId: k.id, amount: 1000, date: t, method: 'cash', reference: '', note: '' }); expect(bal()).toBeCloseTo(b0 - 1000, 2);
-    expect(() => ops.deleteContract(db, k.id)).toThrow(/Cancel them first/); expect(() => ops.cancelPayment(db, p.id, '')).toThrow(/reason/);
-    const cash = () => E.trialBalance(db).find((a) => a.code === '1000')!; const c0 = cash().debit;
-    ops.cancelPayment(db, p.id, 'Entered twice'); expect(bal()).toBeCloseTo(b0, 2); expect(cash().debit).toBeCloseTo(c0 - 1000, 2); expect(() => ops.cancelPayment(db, p.id, 'x')).toThrow(/already/); arMatches();
-    const ledger = db.ledger.length; ops.deleteContract(db, k.id); expect(db.ledger.length).toBeLessThan(ledger); expect(E.unitStatus(db, k.unitIds[0])).toBe('free'); arMatches();
-    ops.deleteClient(db, c.id); expect(E.byId(db.clients, c.id)).toBeUndefined(); expect(db.payments.some((x) => x.id === p.id)).toBe(false); arMatches();
+    expect(() => ops.deleteContract(db, k.id)).toThrow(/Delete the payments first/); expect(() => ops.deleteClient(db, c.id)).toThrow(/has contracts/);
+    ops.deletePayment(db, p.id); expect(bal()).toBeCloseTo(b0, 2); arMatches();
+    ops.deleteContract(db, k.id); expect(E.unitStatus(db, k.unitIds[0])).toBe('free'); arMatches();
+    ops.deleteClient(db, c.id); expect(E.byId(db.clients, c.id)).toBeUndefined(); arMatches();
   });
-  it('deleting a renewal makes the old contract current again; cheque payments need a bounce', () => {
-    const { u, k } = newEjari(10); const n = ops.renewContract(db, k.id, { clientId: k.clientId, type: 'ejari', unitIds: [u.id], start: addDays(k.end, 1), end: addMonths(k.end, 12), rent: 3600, plan: 'one', chequeCount: 1, deposit: 0, ejariNo: '', notes: '' });
-    expect(() => ops.deleteContract(db, k.id)).toThrow(/newer contract/); ops.deleteContract(db, n.id); expect(k.stored).toBe('live'); expect(k.nextContractId).toBeNull(); arMatches();
-    const q = db.payments.find((p) => p.chequeId && p.status === 'posted')!; expect(() => ops.cancelPayment(db, q.id, 'x')).toThrow(/bounced/);
+  it('a contract with a bounced cheque, a renewal, cheques and units', () => {
+    const q = db.cheques.find((x) => x.status === 'bounced')!; const k = E.byId(db.contracts, q.contractId)!;
+    const paid = db.payments.filter((p) => p.contractId === k.id && p.status !== 'reversed'); expect(() => ops.deletePayment(db, paid.find((p) => p.chequeId)!.id)).toThrow(/cheque/);
+    expect(() => ops.deleteCheque(db, db.cheques.find((x) => x.status === 'cleared' && x.contractId === k.id)!.id)).toThrow(/bank or cleared/);
+    ops.deleteCheque(db, q.id); arMatches(); expect(() => ops.deleteUnit(db, k.unitIds[0])).toThrow(/used in contracts/);
+    const renewed = db.contracts.find((x) => x.stored === 'renewed')!; expect(() => ops.deleteContract(db, renewed.id)).toThrow(/newer contract/);
+    const next = E.byId(db.contracts, renewed.nextContractId)!; db.payments.filter((p) => p.contractId === next.id && !p.chequeId).forEach((p) => ops.deletePayment(db, p.id));
+    ops.deleteContract(db, next.id); expect(renewed.stored).toBe('live'); arMatches();
+    const free = E.activeUnits(db, 'ejari').find((u) => !db.contracts.some((c) => c.unitIds.includes(u.id)))!; ops.deleteUnit(db, free.id); expect(E.byId(db.units, free.id)).toBeUndefined();
+  });
+  it('invoices, bookings, expenses, payroll, employees, advances, users', () => {
+    const contractInv = db.invoices.find((i) => i.installmentId)!; expect(() => ops.deleteInvoice(db, contractInv.id)).toThrow(/belongs to contract/);
+    const manual = db.invoices.find((i) => i.type === 'invoice' && !i.installmentId && !db.bookings.some((b) => b.invoiceId === i.id))!; expect(() => ops.deleteInvoice(db, manual.id)).toThrow(/Delete the payments first/);
+    db.payments.filter((p) => p.allocations.some((a) => a.id === manual.id)).forEach((p) => ops.deletePayment(db, p.id)); ops.deleteInvoice(db, manual.id); arMatches();
+    const b = db.bookings.find((x) => !x.invoiceId)!; ops.deleteBooking(db, b.id); expect(db.bookings.includes(b)).toBe(false);
+    const run = db.payrollRuns[0]; expect(() => ops.deleteExpense(db, run.expenseId)).toThrow(/payroll run/); const emp = db.payslips[0].employeeId;
+    expect(() => ops.deleteEmployee(db, emp)).toThrow(/paid in payroll/); ops.deletePayrollRun(db, run.id); expect(db.payslips).toHaveLength(0); arMatches();
+    ops.deleteExpense(db, db.expenses[0].id); arMatches(); ops.deleteEmployee(db, emp); expect(E.byId(db.employees, emp)).toBeUndefined(); arMatches();
+    const adv = db.advances[0]; if (adv) { ops.deleteAdvance(db, adv.id); arMatches(); }
+    const me = db.users[0].id; expect(() => ops.deleteUser(db, me, me)).toThrow(/own login/); ops.deleteUser(db, db.users[1].id, me); expect(db.users).toHaveLength(4);
   });
 });
 

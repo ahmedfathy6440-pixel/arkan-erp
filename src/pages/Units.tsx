@@ -3,13 +3,14 @@ import { Archive, ArchiveRestore, CalendarPlus, LayoutGrid, Pencil, Plus, Rows3,
 import { useCan } from '../App';
 import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
-import { addBooking, archiveUnit, cancelBooking, saveUnit, setEjariPrefix, setEjariTotal } from '../api/ops';
+import { addBooking, archiveUnit, deleteBooking, deleteUnit, saveUnit, setEjariPrefix, setEjariTotal } from '../api/ops';
 import { activeUnits, byId, occupancy, unitStatusMap, type UnitStatus } from '../api/engine';
 import type { Unit, UnitType } from '../api/types';
 import { addDays, dmy, today } from '../api/dates';
 import { href, useQuery } from '../router';
 import { Button, CheckField, Code, Confirm, cx, DateField, DateText, Empty, FilterSelect, IconButton, LinkButton, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Status, Table, Tabs, TextField, TextLink, TimeField, toast, useAct, useForm, type Column } from '../ui/kit';
 import { TYPE_LABEL } from './Dashboard';
+import { DeleteButton } from './Delete';
 
 const TYPES: UnitType[] = ['ejari', 'office', 'dedicated', 'flexi', 'meeting'];
 const TILE: Record<UnitStatus, string> = { free: 'bg-surface border-line-strong text-ink-2 hover:border-action', occupied: 'bg-ok-soft border-[#a5d8bd] text-ok hover:border-ok', expiring: 'bg-warn-soft border-[#ecc36d] text-warn hover:border-warn', expired: 'bg-bad-soft border-[#efa69e] text-bad hover:border-bad' };
@@ -30,7 +31,7 @@ export function UnitsPage() {
     { key: 'floor', head: t('Floor'), sort: (u) => u.floor, cell: (u) => u.floor }, { key: 'size', head: t('Size (sq ft)'), sort: (u) => u.size, end: true, cell: (u) => <span className="num">{u.size}</span> }, { key: 'cap', head: t('Capacity'), sort: (u) => u.capacity, end: true, cell: (u) => <span className="num">{u.capacity}</span> },
     ...(type === 'meeting' ? [] : [{ key: 'pm', head: t('Monthly price'), sort: (u: Unit) => u.priceMonthly, end: true, cell: (u: Unit) => <Money n={u.priceMonthly} /> }, { key: 'py', head: t('Yearly price'), sort: (u: Unit) => u.priceYearly, end: true, cell: (u: Unit) => <Money n={u.priceYearly} /> }] as Column<Unit>[]),
     { key: 'act', head: t('Actions'), end: true, cell: (u) => <span className="inline-flex">{type === 'meeting' && can('contracts.create') && !u.archived && <Button small icon={CalendarPlus} onClick={() => setBook(u.id)}>{t('Book')}</Button>}{can('contracts.create') && type !== 'meeting' && !u.archived && info(u).status === 'free' && <LinkButton small variant="ghost" to={`/contracts?new=1&unit=${u.id}`}>{t('Rent out')}</LinkButton>}
-      {can('units.edit') && <><IconButton label={t('Edit {name}', { name: u.code })} icon={Pencil} onClick={() => setEdit(u)} />{u.archived ? <IconButton label={t('Restore {name}', { name: u.code })} icon={ArchiveRestore} onClick={() => act(() => run('units.edit', (d) => archiveUnit(d, u.id, false)), 'Unit restored')} /> : <IconButton label={t('Archive {name}', { name: u.code })} icon={Archive} onClick={() => setArch(u)} />}</>}</span> },
+      {can('units.edit') && <><IconButton label={t('Edit {name}', { name: u.code })} icon={Pencil} onClick={() => setEdit(u)} />{u.archived ? <IconButton label={t('Restore {name}', { name: u.code })} icon={ArchiveRestore} onClick={() => act(() => run('units.edit', (d) => archiveUnit(d, u.id, false)), 'Unit restored')} /> : <IconButton label={t('Archive {name}', { name: u.code })} icon={Archive} onClick={() => setArch(u)} />}</>}<DeleteButton name={u.code} body="The unit is removed. A unit used in contracts cannot be deleted: delete the contracts first, or archive it." perm="units.edit" onDelete={(d) => deleteUnit(d, u.id)} /></span> },
   ];
   return (
     <>
@@ -90,15 +91,14 @@ function EjariSetup({ onClose }: { onClose: () => void }) {
 }
 
 function Bookings() {
-  const { t, name } = useI18n(); const db = useDb(); const can = useCan(); const [del, setDel] = useState<string | null>(null); const [past, setPast] = useState(false); const d0 = today();
+  const { t, name } = useI18n(); const db = useDb(); const can = useCan(); const [past, setPast] = useState(false); const d0 = today();
   const rows = db.bookings.filter((b) => (past ? b.date < d0 : b.date >= d0)).sort((a, b) => (past ? -1 : 1) * `${a.date}${a.from}`.localeCompare(`${b.date}${b.from}`));
   return (
     <Panel flush className="mt-5" title={t('Meeting room bookings')} actions={<FilterSelect label={t('Period')} value={past ? 'past' : ''} onChange={(v) => setPast(v === 'past')} options={[['', t('Today and later')], ['past', t('Past')]]} />}>
       <Table label={t('Meeting room bookings')} rows={rows} rowKey={(b) => b.id} empty={<Empty title={t('No bookings')} body={t('Press New booking to reserve a room for a client.')} />} cols={[
         { key: 'date', head: t('Date'), cell: (b) => <DateText d={b.date} /> }, { key: 'time', head: t('Time'), cell: (b) => <Code>{b.from} - {b.to}</Code> }, { key: 'room', head: t('Room'), cell: (b) => <Code>{byId(db.units, b.unitId)?.code}</Code> }, { key: 'client', head: t('Client'), cell: (b) => <TextLink to={`/clients/${b.clientId}`}>{name(byId(db.clients, b.clientId))}</TextLink> }, { key: 'amount', head: t('Amount before VAT'), end: true, cell: (b) => <Money n={b.amount} /> },
-        { key: 'act', head: t('Actions'), end: true, cell: (b) => b.cancelled ? <Status s="cancelled" /> : <span className="inline-flex gap-1">{b.invoiceId && can('accounting') && <LinkButton small variant="ghost" to={`/print/invoice/${b.invoiceId}`}>{t('Invoice')}</LinkButton>}{can('contracts.create') && !past && <Button small variant="danger" onClick={() => setDel(b.id)}>{t('Cancel booking')}</Button>}</span> },
+        { key: 'act', head: t('Actions'), end: true, cell: (b) => <span className="inline-flex items-center gap-1">{b.cancelled && <Status s="cancelled" />}{b.invoiceId && can('accounting') && <LinkButton small variant="ghost" to={`/print/invoice/${b.invoiceId}`}>{t('Invoice')}</LinkButton>}<DeleteButton name={`${byId(db.units, b.unitId)?.code} ${b.date.split('-').reverse().join('/')}`} body="The booking and its unpaid invoice are removed. If the invoice is paid, delete the payment first." perm="contracts.create" onDelete={(d) => deleteBooking(d, b.id)} /></span> },
       ]} />
-      {del && <Confirm title={t('Cancel this booking?')} body={t('The room becomes free again. If an invoice was issued and not paid, a credit note is created.')} submit={t('Cancel booking')} onClose={() => setDel(null)} onConfirm={() => { run('contracts.create', (d) => cancelBooking(d, del)); toast(t('Booking cancelled')); }} />}
     </Panel>
   );
 }

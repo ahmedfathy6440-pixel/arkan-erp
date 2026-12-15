@@ -3,11 +3,12 @@ import { LogIn, LogOut, Plus } from 'lucide-react';
 import { useUser } from '../App';
 import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
-import { cancelLeave, checkIn, checkOut } from '../api/ops';
+import { checkIn, checkOut, deleteLeave } from '../api/ops';
+import { DeleteButton } from './Delete';
 import { attendanceOn, byId, dayStatus, leaveBalance } from '../api/engine';
 import { dmy, monthOf, today } from '../api/dates';
 import { Button, Code, Empty, PageHead, Panel, Status, Table, TextField, useAct } from '../ui/kit';
-import { DayList, leaveCols, LeaveForm, MonthPick, slipCols } from './Hr';
+import { DayList, LEAVE, leaveCols, LeaveForm, MonthPick, slipCols } from './Hr';
 
 /** What an employee sees: today's check-in first, then their own leave, attendance and payslips. */
 export function Portal() {
@@ -24,7 +25,7 @@ export function Portal() {
       </section>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Panel flush title={t('My leave')} actions={<Button small variant="primary" icon={Plus} onClick={() => setAsk(true)}>{t('Request leave')}</Button>}><p className="border-b border-line px-4 py-3">{t('{n} of {total} annual leave days left this year.', { n: bal.left, total: bal.entitled })}</p>
-          <Table label={t('My leave')} rows={db.leaves.filter((l) => l.employeeId === e.id).reverse()} rowKey={(l) => l.id} empty={<Empty title={t('No leave requests')} body={t('Press Request leave to send one to your manager.')} />} cols={[...leaveCols(t), { key: 's', head: t('Status'), cell: (l) => <Status s={l.status} /> }, { key: 'a', head: t('Actions'), end: true, cell: (l) => l.status === 'pending' ? <Button small variant="danger" onClick={() => act(() => run('self', (d) => cancelLeave(d, l.id)), 'Request cancelled')}>{t('Cancel request')}</Button> : null }]} /></Panel>
+          <Table label={t('My leave')} rows={db.leaves.filter((l) => l.employeeId === e.id).reverse()} rowKey={(l) => l.id} empty={<Empty title={t('No leave requests')} body={t('Press Request leave to send one to your manager.')} />} cols={[...leaveCols(t), { key: 's', head: t('Status'), cell: (l) => <Status s={l.status} /> }, { key: 'a', head: t('Actions'), end: true, cell: (l) => l.status === 'pending' ? <DeleteButton self name={t(LEAVE[l.type])} body="The leave request is removed." perm="portal" onDelete={(d) => deleteLeave(d, l.id, e.id)} /> : null }]} /></Panel>
         <Panel flush title={t('My payslips')}><Table label={t('My payslips')} rows={db.payslips.filter((p) => p.employeeId === e.id).reverse()} rowKey={(p) => p.id} empty={<Empty title={t('No payslips yet.')} body={t('Your payslip appears here after payroll is run.')} />} cols={slipCols(t)} /></Panel>
         <Panel flush className="xl:col-span-2" title={t('My attendance')} actions={<MonthPick value={m} onChange={setM} back={3} />}><DayList e={e} month={m} /></Panel>
       </div>

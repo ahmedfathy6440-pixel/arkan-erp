@@ -130,15 +130,6 @@ export function saveClient(db: DB, input: ClientInput, id?: string) {
   db.clients.push(c); log(db, 'client', c.id, 'Client added');
   return c;
 }
-export function deleteClient(db: DB, id: string) {
-  need(!db.contracts.some((c) => c.clientId === id) && !db.invoices.some((i) => i.clientId === id) && !db.bookings.some((b) => b.clientId === id), 'This client has contracts or invoices, so it cannot be deleted. The records must be kept.');
-  need(!db.payments.some((p) => p.clientId === id && p.status !== 'reversed'), 'This client has payments. Cancel them first.');
-  // Cancelled payments and their reversals cancel out, so they leave with the client.
-  const gone = new Set(db.payments.filter((p) => p.clientId === id).map((p) => p.id));
-  db.ledger = db.ledger.filter((l) => !((l.sourceType === 'payment' || l.sourceType === 'paymentCancelled') && gone.has(l.sourceId)));
-  db.payments = db.payments.filter((p) => !gone.has(p.id)); db.alertActions = db.alertActions.filter((a) => a.clientId !== id);
-  db.clients = db.clients.filter((c) => c.id !== id); db.files = db.files.filter((f) => f.ownerId !== id);
-}
 
 /* ---------- contracts ---------- */
 export interface ContractInput {
@@ -214,10 +205,13 @@ export function deleteContract(db: DB, id: string) {
   const c = find(db.contracts, id);
   need(!c.nextContractId, 'This contract was renewed. Delete the newer contract {number} first.', { number: byId(db.contracts, c.nextContractId)?.number ?? '' });
   const paid = db.payments.filter((p) => p.status !== 'reversed' && p.contractId === id);
-  need(!paid.length, 'This contract has payments. Cancel them first, then delete the contract. Receipts: {list}', { list: paid.map((p) => p.receiptNo).join(', ') });
+  need(!paid.length, 'Contract {number} has payments {list}. Delete the payments first.', { number: c.number, list: paid.map((p) => p.receiptNo).join(', ') });
   const inv = new Set(db.invoices.filter((i) => i.contractId === id).map((i) => i.id));
   db.ledger = db.ledger.filter((l) => !((l.sourceType === 'invoice' || l.sourceType === 'credit') && inv.has(l.sourceId)) && !(l.sourceType === 'depositRefund' && l.sourceId === id));
   db.invoices = db.invoices.filter((i) => !inv.has(i.id));
+  // Bounced cheques leave a reversed payment behind: those entries cancel out and leave with the contract.
+  const trail = new Set([...db.payments.filter((p) => p.contractId === id).map((p) => p.id), ...db.cheques.filter((q) => q.contractId === id).map((q) => q.id)]);
+  db.ledger = db.ledger.filter((l) => !trail.has(l.sourceId)); db.payments = db.payments.filter((p) => p.contractId !== id);
   db.installments = db.installments.filter((i) => i.contractId !== id);
   db.cheques = db.cheques.filter((q) => q.contractId !== id);
   db.files = db.files.filter((f) => f.ownerId !== id);
@@ -225,17 +219,6 @@ export function deleteContract(db: DB, id: string) {
   const prev = byId(db.contracts, c.previousContractId);
   if (prev) { touch(prev, { stored: 'live', nextContractId: null }); log(db, 'contract', prev.id, 'Renewal {number} was deleted, this contract is current again', { number: c.number }); }
   log(db, 'client', c.clientId, 'Contract {number} deleted', { number: c.number });
-}
-/** Undoes a payment recorded by mistake. The receipt stays in the list as Cancelled, and the amount is owed again. */
-export function cancelPayment(db: DB, id: string, reason: string) {
-  const p = find(db.payments, id);
-  need(p.status !== 'reversed', 'This payment is already cancelled.');
-  need(!p.chequeId, 'This payment came from a cheque. Mark the cheque as bounced instead.');
-  need(reason.trim(), 'Enter a reason.');
-  const entry = db.ledger.find((l) => l.sourceType === 'payment' && l.sourceId === id);
-  if (entry) post(db, currentDay(), p.receiptNo, 'Receipt {number} cancelled', { number: p.receiptNo }, 'paymentCancelled', id, entry.lines.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit })));
-  touch(p, { status: 'reversed', note: [p.note, reason.trim()].filter(Boolean).join('. ') });
-  log(db, p.contractId ? 'contract' : 'client', p.contractId ?? p.clientId, 'Payment {number} of AED {amount} cancelled: {reason}', { number: p.receiptNo, amount: aed(p.amount), reason: reason.trim() });
 }
 export function renewContract(db: DB, id: string, x: ContractInput) {
   const old = find(db.contracts, id); need(old.stored === 'live', 'Only an active or expired contract can be renewed.');
@@ -390,10 +373,6 @@ export function bounceCheque(db: DB, id: string, date: string, note = '') {
   touch(q, { status: 'bounced', statusDate: date, note });
   log(db, 'contract', q.contractId, 'Cheque {number} bounced, AED {amount} is owed again', { number: q.number, amount: aed(q.amount) });
 }
-export function returnCheque(db: DB, id: string) {
-  const q = find(db.cheques, id); need(q.status === 'pending', 'Only a pending cheque can be returned to the client.');
-  db.cheques = db.cheques.filter((x) => x.id !== id); log(db, 'contract', q.contractId, 'Cheque {number} returned to the client', { number: q.number });
-}
 
 /* ---------- expenses ---------- */
 export interface ExpenseInput { date: string; category: Expense['category']; description: string; supplier: string; net: number; vat: number; method: PayMethod }
@@ -403,11 +382,6 @@ export function addExpense(db: DB, x: ExpenseInput) {
   db.expenses.push(e);
   post(db, x.date, 'EXP', x.description, {}, 'expense', e.id, [dr(EXPENSE_ACCOUNT[x.category], e.net), dr('1200', e.vat), cr(moneyAccount(x.method), e.total)]);
   return e;
-}
-export function voidExpense(db: DB, id: string) {
-  const e = find(db.expenses, id); need(!e.payrollRunId, 'This expense comes from payroll and cannot be deleted here.');
-  post(db, e.date, 'EXP', 'Expense reversed', {}, 'expenseVoid', id, [dr(moneyAccount(e.method), e.total), cr(EXPENSE_ACCOUNT[e.category], e.net), cr('1200', e.vat)]);
-  db.expenses = db.expenses.filter((x) => x.id !== id); db.files = db.files.filter((f) => f.ownerId !== id);
 }
 
 /* ---------- alerts ---------- */
@@ -462,7 +436,6 @@ export function decideLeave(db: DB, id: string, approve: boolean, by: string) {
   const l = find(db.leaves, id); need(l.status === 'pending', 'This request was already decided.');
   touch(l, { status: approve ? 'approved' : 'rejected', decidedBy: by, decidedOn: currentDay() }); log(db, 'employee', l.employeeId, approve ? 'Leave request approved' : 'Leave request rejected');
 }
-export function cancelLeave(db: DB, id: string) { need(find(db.leaves, id).status === 'pending', 'Only a pending request can be cancelled.'); db.leaves = db.leaves.filter((x) => x.id !== id); }
 export function addAdvance(db: DB, x: { employeeId: string; date: string; amount: number; note: string }) {
   need(money(x.amount), 'Enter an amount above zero.'); need(isDate(x.date) && x.date <= currentDay(), 'The date cannot be in the future.');
   const e = find(db.employees, x.employeeId); const a = { ...base(), ...x, amount: r2(x.amount), payrollRunId: null }; db.advances.push(a);
@@ -507,15 +480,6 @@ export function addBooking(db: DB, { invoice, ...x }: Pick<Booking, 'unitId' | '
   db.bookings.push({ ...base(), ...x, invoiceId, cancelled: false });
   return invoiceId;
 }
-export function cancelBooking(db: DB, id: string) {
-  const b = find(db.bookings, id); need(!b.cancelled, 'This booking is already cancelled.');
-  const inv = byId(db.invoices, b.invoiceId);
-  if (inv) {
-    const st = invoiceBalance(db, inv)!; need(st.paid === 0, 'The invoice for this booking is already paid, so the booking cannot be cancelled.');
-    if (st.balance > 0 && st.credited === 0) createCreditNote(db, inv.id, inv.net, 'Booking cancelled', currentDay());
-  }
-  touch(b, { cancelled: true });
-}
 
 /* ---------- files, users, settings ---------- */
 export const MAX_FILE = 4 * 1024 * 1024;
@@ -536,3 +500,78 @@ export function saveSettings(db: DB, patch: Partial<Settings>) {
   need(/\{N+\}/.test(s.invoicePrefix) && /\{N+\}/.test(s.creditPrefix), 'The number format must contain {example} for the running number.', { example: '{NNNN}' });
   db.settings = { ...s, trn, alertDays: [...new Set(s.alertDays)].sort((a, b) => b - a) }; log(db, 'settings', 'settings', 'Settings updated');
 }
+
+/* ---------- deleting ----------
+ * Every record can be deleted. When others depend on it, the message says what to delete first, so nothing is left
+ * half-linked. Ledger entries go with the record that made them, so the books stay balanced.
+ */
+const dropLedger = (db: DB, ids: Set<string>) => { db.ledger = db.ledger.filter((l) => !ids.has(l.sourceId)); };
+const list = (a: string[]) => a.slice(0, 6).join(', ') + (a.length > 6 ? ' ...' : '');
+
+export function deleteUnit(db: DB, id: string) {
+  const u = find(db.units, id); const used = db.contracts.filter((c) => c.unitIds.includes(id));
+  need(!used.length, 'Unit {code} is used in contracts {list}. Delete those contracts first, or archive the unit to hide it.', { code: u.code, list: list(used.map((c) => c.number)) });
+  need(!db.bookings.some((b) => b.unitId === id), 'Unit {code} has meeting room bookings. Delete them first.', { code: u.code });
+  db.units = db.units.filter((x) => x.id !== id); log(db, 'unit', 'units', 'Unit {code} deleted', { code: u.code });
+}
+export function deleteClient(db: DB, id: string) {
+  const c = find(db.clients, id); const k = db.contracts.filter((x) => x.clientId === id);
+  need(!k.length, '{name} has contracts {list}. Delete those contracts first.', { name: c.name, list: list(k.map((x) => x.number)) });
+  const inv = db.invoices.filter((i) => i.clientId === id && i.type === 'invoice');
+  need(!inv.length, '{name} has invoices {list}. Delete those invoices first.', { name: c.name, list: list(inv.map((x) => x.number)) });
+  need(!db.bookings.some((b) => b.clientId === id), '{name} has meeting room bookings. Delete them first.', { name: c.name });
+  const pays = db.payments.filter((p) => p.clientId === id);
+  dropLedger(db, new Set(pays.map((p) => p.id))); db.payments = db.payments.filter((p) => p.clientId !== id);
+  db.alertActions = db.alertActions.filter((a) => a.clientId !== id); db.files = db.files.filter((f) => f.ownerId !== id);
+  db.clients = db.clients.filter((x) => x.id !== id); log(db, 'client', 'clients', 'Client {name} deleted', { name: c.name });
+}
+/** A payment and its ledger entries go. What it paid is owed again. Cheque payments are handled on the cheque. */
+export function deletePayment(db: DB, id: string) {
+  const p = find(db.payments, id);
+  need(!p.chequeId, 'This payment came from cheque {number}. Delete or bounce the cheque instead.', { number: byId(db.cheques, p.chequeId)?.number ?? '' });
+  dropLedger(db, new Set([id])); db.payments = db.payments.filter((x) => x.id !== id);
+  log(db, p.contractId ? 'contract' : 'client', p.contractId ?? p.clientId, 'Payment {number} of AED {amount} deleted', { number: p.receiptNo, amount: aed(p.amount) });
+}
+export function deleteCheque(db: DB, id: string) {
+  const q = find(db.cheques, id);
+  need(q.status === 'pending' || q.status === 'bounced', 'Cheque {number} is at the bank or cleared. Mark it bounced first if it did not pay.', { number: q.number });
+  if (q.paymentId) { dropLedger(db, new Set([q.paymentId, q.id])); db.payments = db.payments.filter((p) => p.id !== q.paymentId); }
+  db.cheques = db.cheques.filter((x) => x.id !== id); log(db, 'contract', q.contractId, 'Cheque {number} deleted', { number: q.number });
+}
+/** Only invoices written by hand. Contract invoices go with their contract, or are reduced with a credit note. */
+export function deleteInvoice(db: DB, id: string) {
+  const i = find(db.invoices, id); const c = byId(db.contracts, i.contractId);
+  need(!i.installmentId || i.type === 'credit', 'Invoice {number} belongs to contract {contract}. Delete the contract, or issue a credit note.', { number: i.number, contract: c?.number ?? '' });
+  const credits = db.invoices.filter((x) => x.refInvoiceId === id);
+  const paid = db.payments.filter((p) => p.allocations.some((a) => a.kind === 'invoice' && a.id === id));
+  need(!paid.length, 'Invoice {number} has payments {list}. Delete the payments first.', { number: i.number, list: list(paid.map((p) => p.receiptNo)) });
+  const ids = new Set([id, ...credits.map((x) => x.id)]); dropLedger(db, ids); db.invoices = db.invoices.filter((x) => !ids.has(x.id));
+  db.bookings.forEach((b) => { if (b.invoiceId && ids.has(b.invoiceId)) b.invoiceId = null; });
+  log(db, 'client', i.clientId, 'Invoice {number} deleted', { number: i.number });
+}
+export function deleteBooking(db: DB, id: string) {
+  const b = find(db.bookings, id); if (b.invoiceId && byId(db.invoices, b.invoiceId)) deleteInvoice(db, b.invoiceId);
+  db.bookings = db.bookings.filter((x) => x.id !== id);
+}
+export function deleteExpense(db: DB, id: string) {
+  const e = find(db.expenses, id); need(!e.payrollRunId, 'This expense is a payroll run. Delete the payroll run in Staff, Payroll.');
+  dropLedger(db, new Set([id])); db.expenses = db.expenses.filter((x) => x.id !== id); db.files = db.files.filter((f) => f.ownerId !== id);
+}
+export function deletePayrollRun(db: DB, id: string) {
+  const r = find(db.payrollRuns, id); dropLedger(db, new Set([id]));
+  db.expenses = db.expenses.filter((x) => x.id !== r.expenseId); db.payslips = db.payslips.filter((p) => p.runId !== id); db.payrollRuns = db.payrollRuns.filter((x) => x.id !== id);
+  db.advances.forEach((a) => { if (a.payrollRunId === id) a.payrollRunId = null; });
+  log(db, 'payroll', id, 'Payroll {month} deleted', { month: r.month.split('-').reverse().join('/') });
+}
+export function deleteEmployee(db: DB, id: string) {
+  const e = find(db.employees, id); const runs = [...new Set(db.payslips.filter((p) => p.employeeId === id).map((p) => p.month.split('-').reverse().join('/')))];
+  need(!runs.length, '{name} was paid in payroll {list}. Delete those payroll runs first, or mark the employee as former staff.', { name: e.name, list: list(runs) });
+  const adv = db.advances.filter((a) => a.employeeId === id); dropLedger(db, new Set(adv.map((a) => a.id)));
+  db.advances = db.advances.filter((a) => a.employeeId !== id); db.attendance = db.attendance.filter((a) => a.employeeId !== id); db.leaves = db.leaves.filter((l) => l.employeeId !== id);
+  db.employeeDocs = db.employeeDocs.filter((d) => d.employeeId !== id); db.files = db.files.filter((f) => f.ownerId !== id);
+  db.users.forEach((u) => { if (u.employeeId === id) u.employeeId = null; }); db.employees = db.employees.filter((x) => x.id !== id);
+}
+export function deleteAdvance(db: DB, id: string) { const a = find(db.advances, id); need(!a.payrollRunId, 'This advance was already deducted in payroll. Delete that payroll run first.'); dropLedger(db, new Set([id])); db.advances = db.advances.filter((x) => x.id !== id); }
+export function deleteLeave(db: DB, id: string, own?: string) { const l = find(db.leaves, id); need(!own || (l.employeeId === own && l.status === 'pending'), 'Only a pending request can be cancelled.'); db.leaves = db.leaves.filter((x) => x.id !== id); }
+export function deleteUser(db: DB, id: string, me: string) { need(id !== me, 'You cannot delete your own login.'); find(db.users, id); db.users = db.users.filter((u) => u.id !== id); }
+export function deleteAttendance(db: DB, id: string) { find(db.attendance, id); db.attendance = db.attendance.filter((a) => a.id !== id); }

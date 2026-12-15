@@ -11,6 +11,7 @@ for (const f of files) {
   for (const m of s.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (/^[A-Z0-9{]/.test(k) && !/^[A-Z_0-9]+$/.test(k)) add(k); }
   for (const m of s.matchAll(/"([A-Z][^"\n]*)"/g)) if (!/=/.test(s[m.index - 1])) add(m[1]);
   for (const m of s.matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) add(m[1].replace(/\\'/g, "'"));
+  for (const m of s.matchAll(/\b(?:body|title|label)="([^"]*[a-z][^"]*)"/g)) add(m[1]);
 }
 const miss = [...want].filter(([k]) => !have.has(k)); for (const [k, f] of miss) console.log(`${process.argv.includes('-v') ? f + ' | ' : ''}${k}`);
 console.error(`${want.size} strings, ${miss.length} without Arabic`); process.exit(miss.length ? 1 : 0);

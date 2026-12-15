@@ -1063,5 +1063,42 @@ Contract deleted|تم حذف العقد
 A newer version of the system is ready. Your data stays as it is.|نسخة أحدث من النظام جاهزة. بياناتك تبقى كما هي.
 Update now|تحديث الآن
 Version|النسخة
+Contract {number} has payments {list}. Delete the payments first.|على العقد {number} مدفوعات {list}. احذف المدفوعات أولاً.
+Unit {code} is used in contracts {list}. Delete those contracts first, or archive the unit to hide it.|الوحدة {code} مستخدمة في العقود {list}. احذف هذه العقود أولاً، أو أرشف الوحدة لإخفائها.
+Unit {code} has meeting room bookings. Delete them first.|للوحدة {code} حجوزات. احذفها أولاً.
+Unit {code} deleted|تم حذف الوحدة {code}
+{name} has contracts {list}. Delete those contracts first.|لدى {name} عقود {list}. احذف هذه العقود أولاً.
+{name} has invoices {list}. Delete those invoices first.|لدى {name} فواتير {list}. احذف هذه الفواتير أولاً.
+{name} has meeting room bookings. Delete them first.|لدى {name} حجوزات قاعات. احذفها أولاً.
+Client {name} deleted|تم حذف العميل {name}
+This payment came from cheque {number}. Delete or bounce the cheque instead.|هذه الدفعة من الشيك {number}. احذف الشيك أو سجّل ارتجاعه بدلاً من ذلك.
+Payment {number} of AED {amount} deleted|تم حذف الدفعة {number} بقيمة {amount} درهم
+Cheque {number} is at the bank or cleared. Mark it bounced first if it did not pay.|الشيك {number} لدى البنك أو تم تحصيله. سجّل ارتجاعه أولاً إذا لم يُصرف.
+Cheque {number} deleted|تم حذف الشيك {number}
+Invoice {number} belongs to contract {contract}. Delete the contract, or issue a credit note.|الفاتورة {number} تابعة للعقد {contract}. احذف العقد أو أصدر إشعاراً دائناً.
+Invoice {number} has payments {list}. Delete the payments first.|على الفاتورة {number} مدفوعات {list}. احذف المدفوعات أولاً.
+Invoice {number} deleted|تم حذف الفاتورة {number}
+This expense is a payroll run. Delete the payroll run in Staff, Payroll.|هذا المصروف من مسير الرواتب. احذف مسير الرواتب من الموظفين، الرواتب.
+Payroll {month} deleted|تم حذف رواتب {month}
+{name} was paid in payroll {list}. Delete those payroll runs first, or mark the employee as former staff.|صُرف راتب {name} في رواتب {list}. احذف هذه الرواتب أولاً أو سجّل الموظف كموظف سابق.
+This advance was already deducted in payroll. Delete that payroll run first.|هذه السلفة خُصمت في الرواتب. احذف مسير الرواتب أولاً.
+You cannot delete your own login.|لا يمكنك حذف حسابك.
+Delete {name}?|حذف {name}؟
+This cannot be undone.|لا يمكن التراجع عن ذلك.
+Deleted|تم الحذف
+The advance is removed from the accounts and will not be deducted.|تُحذف السلفة من الحسابات ولن تُخصم.
+The booking and its unpaid invoice are removed. If the invoice is paid, delete the payment first.|يُحذف الحجز وفاتورته غير المدفوعة. إذا كانت الفاتورة مدفوعة فاحذف الدفعة أولاً.
+The cheque is removed. If it was pending, the payment it covered is no longer covered.|يُحذف الشيك. إذا كان معلقاً فلن تعود الدفعة مغطاة به.
+The client and their files are removed. Delete their contracts and invoices first.|يُحذف العميل وملفاته. احذف عقوده وفواتيره أولاً.
+The employee, their attendance, leave, documents and advances are removed. If they were paid in payroll, mark them as former staff instead.|يُحذف الموظف وحضوره وإجازاته ووثائقه وسلفه. إذا صُرف له راتب فسجّله كموظف سابق بدلاً من ذلك.
+The expense is removed from the accounts.|يُحذف المصروف من الحسابات.
+The invoice and its credit notes are removed from the accounts.|تُحذف الفاتورة وإشعاراتها الدائنة من الحسابات.
+The leave request is removed.|يُحذف طلب الإجازة.
+The payment is removed from the accounts and the amount is owed again.|تُحذف الدفعة من الحسابات ويعود المبلغ مستحقاً.
+The payslips and the salary expense of this month are removed. You can run the month again.|تُحذف قسائم الراتب ومصروف الرواتب لهذا الشهر، ويمكنك تشغيل الشهر من جديد.
+The unit is removed. A unit used in contracts cannot be deleted: delete the contracts first, or archive it.|تُحذف الوحدة. لا يمكن حذف وحدة مستخدمة في عقود: احذف العقود أولاً أو أرشف الوحدة.
+This day's check-in and check-out are removed.|يُحذف حضور وانصراف هذا اليوم.
+This login is removed. The person can no longer sign in.|يُحذف هذا الحساب ولن يتمكن صاحبه من الدخول.
+Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead.|استخدم هذا لعقد أُدخل بالخطأ. يُحذف العقد وجدول دفعاته وشيكاته وفواتيره وتصبح الوحدة متاحة. احذف مدفوعاته أولاً. لإنهاء عقد حقيقي استخدم زر الإنهاء.
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));
