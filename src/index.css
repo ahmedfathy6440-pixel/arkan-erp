@@ -15,9 +15,11 @@
   --color-mist-dim: #93abc0;
 
   --color-page: #000d20;
-  --color-surface: #04142b;
-  --color-sunken: #081d3a;
-  --color-line: #15294a;
+  --color-surface: #000d20;
+  --color-sunken: #000d20;
+  /* The only other shade: the row or item under the pointer. */
+  --color-hover: #0a1f3c;
+  --color-line: #1d3658;
   --color-line-strong: #4b668c;
   --color-ink: #f1f6fb;
   --color-ink-2: #b3c8dd;
@@ -70,7 +72,7 @@
   .flip:where([dir="rtl"] *) { transform: scaleX(-1); }
   .pop { animation: pop .18s ease-out; }
   /* Printed documents stay white: readable on paper and cheap on ink. */
-  .paper { --color-page: #edf2f5; --color-surface: #ffffff; --color-sunken: #f5f8fa; --color-line: #d5dfe7; --color-line-strong: #a9bac8; --color-ink: #0a1c30; --color-ink-2: #46596d; --color-action: #0a6b7c; --color-action-dark: #07505d; --color-action-soft: #e0f3f6; --color-ok: #14693f; --color-ok-soft: #dff3e7; --color-ok-mark: #2f9e66; --color-warn: #855000; --color-warn-soft: #fdeecb; --color-warn-mark: #e09a1a; --color-bad: #a82219; --color-bad-soft: #fde5e1; --color-bad-mark: #d43d31; --color-idle-soft: #e6ecf1; --color-on-action: #ffffff; background: #fff; color: var(--color-ink); width: 210mm; max-width: 100%; min-height: 270mm; margin: 0 auto; }
+  .paper { --color-hover: #f5f8fa; --color-page: #edf2f5; --color-surface: #ffffff; --color-sunken: #f5f8fa; --color-line: #d5dfe7; --color-line-strong: #a9bac8; --color-ink: #0a1c30; --color-ink-2: #46596d; --color-action: #0a6b7c; --color-action-dark: #07505d; --color-action-soft: #e0f3f6; --color-ok: #14693f; --color-ok-soft: #dff3e7; --color-ok-mark: #2f9e66; --color-warn: #855000; --color-warn-soft: #fdeecb; --color-warn-mark: #e09a1a; --color-bad: #a82219; --color-bad-soft: #fde5e1; --color-bad-mark: #d43d31; --color-idle-soft: #e6ecf1; --color-on-action: #ffffff; background: #fff; color: var(--color-ink); width: 210mm; max-width: 100%; min-height: 270mm; margin: 0 auto; }
 }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 

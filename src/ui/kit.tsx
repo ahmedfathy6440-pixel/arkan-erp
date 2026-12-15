@@ -99,7 +99,7 @@ export const Facts = ({ items }: { items: [string, ReactNode][] }) => (
 export function Stat({ label, value, note, tone, to }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'bad' | 'warn'; to?: string }) {
   const body = <><span className="block text-sm text-ink-2">{label}</span><span className={cx('mt-0.5 block font-display text-[21px] font-bold leading-tight max-sm:text-[17px]', tone === 'bad' && 'text-bad', tone === 'warn' && 'text-warn')}>{value}</span>{note && <span className="mt-0.5 block text-[13px] text-ink-2">{note}</span>}</>;
   const c = 'block bg-surface px-4 py-3.5 min-w-0';
-  return to ? <a href={href(to)} className={cx(c, 'hover:bg-sunken transition-colors focus-visible:-outline-offset-2')}>{body}</a> : <div className={c}>{body}</div>;
+  return to ? <a href={href(to)} className={cx(c, 'hover:bg-hover transition-colors focus-visible:-outline-offset-2')}>{body}</a> : <div className={c}>{body}</div>;
 }
 /** One ruled strip instead of a row of floating cards. */
 export const StatStrip = ({ children, cols = 'sm:grid-cols-2 lg:grid-cols-4' }: { children: ReactNode; cols?: string }) => <div className={cx('mb-5 grid gap-px overflow-hidden rounded-panel border border-line bg-line', cols)}>{children}</div>;
@@ -126,7 +126,7 @@ export function Table<R>({ rows, cols, rowKey, empty, page = 25, label, foot, in
               {c.sort ? <button type="button" className="inline-flex min-h-7 items-center gap-1 hover:text-ink" onClick={() => setSort(on && sort![1] === 1 ? [c.key, -1] : [c.key, 1])}>{c.head}{on ? (sort![1] === 1 ? <ArrowUp size={13} aria-hidden /> : <ArrowDown size={13} aria-hidden />) : null}</button> : c.head}
             </th>;
           })}</tr></thead>
-          <tbody>{sorted.slice(p * page, p * page + page).map((r) => <tr key={rowKey(r)} className="border-b border-line bg-surface last:border-0 hover:bg-sunken">{cols.map((c) => <td key={c.key} className={cx('px-3 py-2.5 align-middle first:ps-4 last:pe-4', c.end && 'text-end', pin(c) && 'sticky end-0 z-[1] bg-inherit shadow-[-8px_0_8px_-8px_rgb(0_13_32/0.18)] rtl:shadow-[8px_0_8px_-8px_rgb(0_13_32/0.18)]')}>{c.cell(r)}</td>)}</tr>)}</tbody>
+          <tbody>{sorted.slice(p * page, p * page + page).map((r) => <tr key={rowKey(r)} className="border-b border-line bg-surface last:border-0 hover:bg-hover">{cols.map((c) => <td key={c.key} className={cx('px-3 py-2.5 align-middle first:ps-4 last:pe-4', c.end && 'text-end', pin(c) && 'sticky end-0 z-[1] bg-inherit shadow-[-8px_0_8px_-8px_rgb(0_13_32/0.18)] rtl:shadow-[8px_0_8px_-8px_rgb(0_13_32/0.18)]')}>{c.cell(r)}</td>)}</tr>)}</tbody>
           {foot && <tfoot className="border-t-2 border-line-strong bg-sunken font-bold">{foot}</tfoot>}
         </table>
       </div>
@@ -206,7 +206,7 @@ export function Picker({ label, options, value, onChange, multi, placeholder, ..
         <input {...f} className="ctl" role="combobox" aria-expanded={open} aria-controls={listId} autoComplete="off" placeholder={placeholder} value={open ? q : multi ? '' : chosen[0]?.label ?? ''} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); setHot(0); }}
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHot(Math.min(hot + 1, hits.length - 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setHot(Math.max(0, hot - 1)); } else if (e.key === 'Enter' && open && hits[hot]) { e.preventDefault(); pick(hits[hot].id); } else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }} />
         {open && <ul id={listId} role="listbox" aria-label={label} className="absolute inset-x-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-ctl border border-line-strong bg-surface py-1 shadow-pop">
-          {hits.map((o, i) => <li key={o.id} role="option" aria-selected={value.includes(o.id)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o.id)} className={cx('flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3 py-1.5', i === hot ? 'bg-action-soft' : 'hover:bg-sunken')}><span><bdi>{o.label}</bdi>{o.note && <span className="block text-[13px] text-ink-2">{o.note}</span>}</span>{value.includes(o.id) && <Check size={16} className="text-action" aria-hidden />}</li>)}
+          {hits.map((o, i) => <li key={o.id} role="option" aria-selected={value.includes(o.id)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o.id)} className={cx('flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3 py-1.5', i === hot ? 'bg-action-soft' : 'hover:bg-hover')}><span><bdi>{o.label}</bdi>{o.note && <span className="block text-[13px] text-ink-2">{o.note}</span>}</span>{value.includes(o.id) && <Check size={16} className="text-action" aria-hidden />}</li>)}
           {!hits.length && <li className="px-3 py-2 text-ink-2">{t('Nothing matches your search.')}</li>}
         </ul>}
       </div>
@@ -228,7 +228,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   useEffect(() => { const d = ref.current!; d.showModal(); document.body.style.overflow = 'hidden'; closers.push(onClose); return () => { closers.pop(); if (!closers.length) document.body.style.overflow = ''; d.close(); }; }, []); // eslint-disable-line
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className={cx('pop m-auto max-h-[92dvh] w-[calc(100%-24px)] overflow-visible rounded-panel bg-surface p-0 shadow-pop max-md:mb-0 max-md:w-full max-md:max-w-full max-md:rounded-b-none', wide ? 'max-w-3xl' : 'max-w-xl')}>
+      className={cx('pop m-auto max-h-[92dvh] w-[calc(100%-24px)] overflow-visible rounded-panel border border-line-strong bg-surface p-0 shadow-pop max-md:mb-0 max-md:w-full max-md:max-w-full max-md:rounded-b-none', wide ? 'max-w-3xl' : 'max-w-xl')}>
       <div className="flex max-h-[92dvh] flex-col">
         <div className="flex items-center justify-between gap-4 border-b border-line py-2.5 ps-5 pe-3"><h2 id={id} className="text-lg font-bold">{title}</h2><IconButton label={t('Close')} icon={X} onClick={onClose} /></div>
         {children}
