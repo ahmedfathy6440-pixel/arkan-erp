@@ -11,7 +11,7 @@ import {
   Badge, Button, Code, Confirm, DateField, DateText, Empty, Facts, FilterSelect, LinkButton, ModalForm, Money, PageHead, Panel, SearchBox, SelectField, Stat, StatStrip, Status, Table, TextField, TextLink, toast, useForm,
 } from '../ui/kit';
 import { AlertRow } from './Alerts';
-import { METHOD, PaymentForm } from './Money';
+import { CancelPayment, METHOD, PaymentForm } from './Money';
 import { Activity, FilesPanel } from './Files';
 import { waLink } from './messages';
 
@@ -96,7 +96,7 @@ export function ClientPage({ id }: { id: string }) {
           ]} /></Panel>
           <Panel flush title={t('Payments received')}><Table page={10} label={t('Payments received')} rows={pays} rowKey={(p) => p.id} empty={<p className="px-4 py-5 text-ink-2">{t('No payments recorded yet.')}</p>} cols={[
             { key: 'no', head: t('Receipt'), cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), cell: (p) => <DateText d={p.date} /> }, { key: 'm', head: t('Method'), cell: (p) => t(METHOD[p.method]) },
-            { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> },
+            { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
           ]} /></Panel>
         </div>
         <div className="grid min-w-0 gap-5">

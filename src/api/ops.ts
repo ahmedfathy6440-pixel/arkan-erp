@@ -132,6 +132,11 @@ export function saveClient(db: DB, input: ClientInput, id?: string) {
 }
 export function deleteClient(db: DB, id: string) {
   need(!db.contracts.some((c) => c.clientId === id) && !db.invoices.some((i) => i.clientId === id) && !db.bookings.some((b) => b.clientId === id), 'This client has contracts or invoices, so it cannot be deleted. The records must be kept.');
+  need(!db.payments.some((p) => p.clientId === id && p.status !== 'reversed'), 'This client has payments. Cancel them first.');
+  // Cancelled payments and their reversals cancel out, so they leave with the client.
+  const gone = new Set(db.payments.filter((p) => p.clientId === id).map((p) => p.id));
+  db.ledger = db.ledger.filter((l) => !((l.sourceType === 'payment' || l.sourceType === 'paymentCancelled') && gone.has(l.sourceId)));
+  db.payments = db.payments.filter((p) => !gone.has(p.id)); db.alertActions = db.alertActions.filter((a) => a.clientId !== id);
   db.clients = db.clients.filter((c) => c.id !== id); db.files = db.files.filter((f) => f.ownerId !== id);
 }
 
@@ -201,9 +206,36 @@ export function activateDraft(db: DB, id: string, x: Pick<ContractInput, 'firstC
   activate(db, c, x); touch(c, {}); log(db, 'contract', id, 'Contract {number} activated', { number: c.number }); issueDueInvoices(db);
 }
 export function updateContract(db: DB, id: string, patch: { ejariNo: string; notes: string }) { touch(find(db.contracts, id), patch); log(db, 'contract', id, 'Contract details updated'); }
-export function deleteDraft(db: DB, id: string) {
-  need(find(db.contracts, id).stored === 'draft', 'Only a draft can be deleted. Terminate an active contract instead.');
-  db.contracts = db.contracts.filter((x) => x.id !== id); db.files = db.files.filter((f) => f.ownerId !== id);
+/**
+ * Removes a contract that was entered by mistake, with its schedule, cheques and invoices, as if it never existed.
+ * Money received must be cancelled first, so nothing paid can disappear without a trace.
+ */
+export function deleteContract(db: DB, id: string) {
+  const c = find(db.contracts, id);
+  need(!c.nextContractId, 'This contract was renewed. Delete the newer contract {number} first.', { number: byId(db.contracts, c.nextContractId)?.number ?? '' });
+  const paid = db.payments.filter((p) => p.status !== 'reversed' && p.contractId === id);
+  need(!paid.length, 'This contract has payments. Cancel them first, then delete the contract. Receipts: {list}', { list: paid.map((p) => p.receiptNo).join(', ') });
+  const inv = new Set(db.invoices.filter((i) => i.contractId === id).map((i) => i.id));
+  db.ledger = db.ledger.filter((l) => !((l.sourceType === 'invoice' || l.sourceType === 'credit') && inv.has(l.sourceId)) && !(l.sourceType === 'depositRefund' && l.sourceId === id));
+  db.invoices = db.invoices.filter((i) => !inv.has(i.id));
+  db.installments = db.installments.filter((i) => i.contractId !== id);
+  db.cheques = db.cheques.filter((q) => q.contractId !== id);
+  db.files = db.files.filter((f) => f.ownerId !== id);
+  db.contracts = db.contracts.filter((x) => x.id !== id);
+  const prev = byId(db.contracts, c.previousContractId);
+  if (prev) { touch(prev, { stored: 'live', nextContractId: null }); log(db, 'contract', prev.id, 'Renewal {number} was deleted, this contract is current again', { number: c.number }); }
+  log(db, 'client', c.clientId, 'Contract {number} deleted', { number: c.number });
+}
+/** Undoes a payment recorded by mistake. The receipt stays in the list as Cancelled, and the amount is owed again. */
+export function cancelPayment(db: DB, id: string, reason: string) {
+  const p = find(db.payments, id);
+  need(p.status !== 'reversed', 'This payment is already cancelled.');
+  need(!p.chequeId, 'This payment came from a cheque. Mark the cheque as bounced instead.');
+  need(reason.trim(), 'Enter a reason.');
+  const entry = db.ledger.find((l) => l.sourceType === 'payment' && l.sourceId === id);
+  if (entry) post(db, currentDay(), p.receiptNo, 'Receipt {number} cancelled', { number: p.receiptNo }, 'paymentCancelled', id, entry.lines.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit })));
+  touch(p, { status: 'reversed', note: [p.note, reason.trim()].filter(Boolean).join('. ') });
+  log(db, p.contractId ? 'contract' : 'client', p.contractId ?? p.clientId, 'Payment {number} of AED {amount} cancelled: {reason}', { number: p.receiptNo, amount: aed(p.amount), reason: reason.trim() });
 }
 export function renewContract(db: DB, id: string, x: ContractInput) {
   const old = find(db.contracts, id); need(old.stored === 'live', 'Only an active or expired contract can be renewed.');

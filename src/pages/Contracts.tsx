@@ -15,7 +15,7 @@ import {
 import { TYPE_LABEL } from './Dashboard';
 import { Activity, FilesPanel } from './Files';
 import { ClientForm } from './Clients';
-import { BANKS, ChequeActions, ChequeForm, METHOD, PaymentForm, PLAN, zero } from './Money';
+import { BANKS, CancelPayment, ChequeActions, ChequeForm, METHOD, PaymentForm, PLAN, zero } from './Money';
 
 const RENTABLE = ['ejari', 'office', 'dedicated', 'flexi'] as const;
 const NO_FILTERS = { q: '', type: '', status: '', days: '', overdue: '' };
@@ -168,7 +168,7 @@ export function ContractPage({ id }: { id: string }) {
         {latest && <LinkButton icon={FileText} to={`/print/invoice/${latest.id}`}>{t('Print tax invoice')}</LinkButton>}
         {create && <Button icon={Pencil} onClick={() => setDlg('edit')}>{t('Edit')}</Button>}
         {live && can('contracts.manage') && <Button variant="danger" icon={Ban} onClick={() => setDlg('end')}>{t('Terminate')}</Button>}
-        {c.stored === 'draft' && can('contracts.manage') && <Button variant="danger" icon={Trash2} onClick={() => setDlg('delete')}>{t('Delete draft')}</Button>}
+        {can('contracts.manage') && !c.nextContractId && <Button variant="danger" icon={Trash2} onClick={() => setDlg('delete')}>{t(c.stored === 'draft' ? 'Delete draft' : 'Delete contract')}</Button>}
       </PageHead>
       <StatStrip cols="grid-cols-2 lg:grid-cols-4">
         <Stat label={t('Total with VAT and deposit')} value={<Money n={tot.total} />} /><Stat label={t('Paid')} value={<Money n={tot.paid} />} /><Stat label={t('Open balance')} value={<Money n={tot.balance} />} />
@@ -196,7 +196,7 @@ export function ContractPage({ id }: { id: string }) {
           </Panel>
           <Panel flush title={t('Payments received')}><Table label={t('Payments received')} rows={pays} rowKey={(p) => p.id} empty={<p className="px-4 py-5 text-ink-2">{t('No payments recorded yet.')}</p>} cols={[
             { key: 'no', head: t('Receipt'), cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), cell: (p) => <DateText d={p.date} /> }, { key: 'm', head: t('Method'), cell: (p) => t(METHOD[p.method]) },
-            { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> },
+            { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), end: true, cell: (p) => <Money n={p.amount} strong /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
           ]} /></Panel>
         </div>
         <div className="grid min-w-0 items-start gap-5 md:max-2xl:grid-cols-3">
@@ -214,7 +214,7 @@ export function ContractPage({ id }: { id: string }) {
       {dlg === 'cheque' && <ChequeForm contractId={id} onClose={() => setDlg(null)} />}
       {dlg === 'end' && <Terminate c={c} held={held} onClose={() => setDlg(null)} />}
       {dlg === 'edit' && <EditContract c={c} onClose={() => setDlg(null)} />}
-      {dlg === 'delete' && <Confirm title={t('Delete this draft?')} body={t('The draft and its files are removed. This cannot be undone.')} submit={t('Delete draft')} onClose={() => setDlg(null)} onConfirm={() => { run('contracts.manage', (d) => ops.deleteDraft(d, id)); toast(t('Draft deleted')); go('/contracts'); }} />}
+      {dlg === 'delete' && <Confirm title={t('Delete contract {number}?', { number: c.number })} body={t('Use this only for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. If money was received, cancel those payments first. To end a real contract, use Terminate instead. This cannot be undone.')} submit={t('Delete contract')} onClose={() => setDlg(null)} onConfirm={() => { run('contracts.manage', (d) => ops.deleteContract(d, id)); toast(t('Contract deleted')); go('/contracts'); }} />}
     </>
   );
 }

@@ -4,7 +4,7 @@ import { useI18n } from '../i18n';
 import { run, useDb } from '../api/store';
 import * as ops from '../api/ops';
 import { byId, chequeState, installmentState, receivables, sum, type Receivable } from '../api/engine';
-import type { Cheque, PaymentPlan, PayMethod } from '../api/types';
+import type { Cheque, Payment, PaymentPlan, PayMethod } from '../api/types';
 import { dmy, today } from '../api/dates';
 import { Button, Confirm, DateField, ModalForm, Money, NumberField, SelectField, TextField, toast, useAct, useForm } from '../ui/kit';
 
@@ -70,5 +70,19 @@ export function ChequeActions({ q }: { q: Cheque }) {
       )}
       {dlg === 'return' && <Confirm title={t('Return cheque {number}?', { number: q.number })} body={t('The cheque is removed from the schedule and the installment is no longer covered.')} submit={t('Return to client')} onClose={() => setDlg(null)} onConfirm={() => { run('payments', (d) => ops.returnCheque(d, q.id)); toast(t('Cheque returned')); }} />}
     </span>
+  );
+}
+
+/** A small button that undoes a payment entered by mistake. */
+export function CancelPayment({ p }: { p: Payment }) {
+  const { t, money } = useI18n(); const can = useCan(); const [open, setOpen] = useState(false); const f = useForm({ reason: '' });
+  if (!can('payments') || p.status === 'reversed' || p.chequeId) return null;
+  return (
+    <>
+      <Button small variant="ghost" className="text-bad hover:bg-bad-soft" onClick={() => setOpen(true)}>{t('Cancel payment')}</Button>
+      {open && <ModalForm danger cols={false} title={t('Cancel receipt {number}?', { number: p.receiptNo })} submit={t('Cancel payment')} onClose={() => setOpen(false)} onSubmit={() => { run('payments', (d) => ops.cancelPayment(d, p.id, f.v.reason)); toast(t('Payment cancelled. The amount is owed again.')); setOpen(false); }}>
+        <div className="space-y-4 text-start"><p className="text-ink-2">{t('{amount} goes back to the client balance and is removed from the accounts. The receipt stays in the list marked Cancelled.', { amount: money(p.amount) })}</p><TextField label={t('Reason')} required {...f.bind('reason')} placeholder={t('For example: entered twice')} errors={['Enter a reason.']} /></div>
+      </ModalForm>}
+    </>
   );
 }

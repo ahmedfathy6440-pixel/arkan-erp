@@ -1041,5 +1041,24 @@ Demo data loaded|تم تحميل البيانات التجريبية
 Test version. Data is saved in this browser only. Export a copy from Settings to keep it safe.|نسخة تجريبية. البيانات محفوظة في هذا المتصفح فقط. صدّر نسخة من الإعدادات للاحتفاظ بها.
 Choose an account to enter. The password for all of them is demo123.|اختر حساباً للدخول. كلمة المرور لجميعها demo123.
 Printed on every tax invoice. 15 digits.|يُطبع على كل فاتورة ضريبية. 15 رقماً.
+This contract was renewed. Delete the newer contract {number} first.|هذا العقد تم تجديده. احذف العقد الأحدث {number} أولاً.
+This contract has payments. Cancel them first, then delete the contract. Receipts: {list}|على هذا العقد مدفوعات. ألغِها أولاً ثم احذف العقد. الإيصالات: {list}
+Renewal {number} was deleted, this contract is current again|تم حذف التجديد {number} وعاد هذا العقد ساري
+Contract {number} deleted|تم حذف العقد {number}
+This payment is already cancelled.|هذه الدفعة ملغاة من قبل.
+This payment came from a cheque. Mark the cheque as bounced instead.|هذه الدفعة من شيك. سجّل ارتجاع الشيك بدلاً من ذلك.
+Receipt {number} cancelled|إلغاء الإيصال {number}
+Payment {number} of AED {amount} cancelled: {reason}|تم إلغاء الدفعة {number} بقيمة {amount} درهم: {reason}
+This client has payments. Cancel them first.|على هذا العميل مدفوعات. ألغِها أولاً.
+Cancel payment|إلغاء الدفعة
+Cancel receipt {number}?|إلغاء الإيصال {number}؟
+Payment cancelled. The amount is owed again.|تم إلغاء الدفعة وأصبح المبلغ مستحقاً من جديد.
+{amount} goes back to the client balance and is removed from the accounts. The receipt stays in the list marked Cancelled.|يعود مبلغ {amount} إلى رصيد العميل المستحق ويُحذف من الحسابات. يبقى الإيصال في القائمة بحالة ملغى.
+For example: entered twice|مثال: تم إدخالها مرتين
+Cancelled or bounced|ملغاة أو مرتجعة
+Delete contract|حذف العقد
+Delete contract {number}?|حذف العقد {number}؟
+Use this only for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. If money was received, cancel those payments first. To end a real contract, use Terminate instead. This cannot be undone.|استخدم هذا فقط لعقد أُدخل بالخطأ. سيُحذف العقد وجدول دفعاته وشيكاته وفواتيره وتصبح الوحدة متاحة. إذا استُلمت مبالغ فألغِ الدفعات أولاً. لإنهاء عقد حقيقي استخدم زر الإنهاء. لا يمكن التراجع عن ذلك.
+Contract deleted|تم حذف العقد
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));

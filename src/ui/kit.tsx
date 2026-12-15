@@ -42,7 +42,7 @@ export const STATUS: Record<string, [Tone, string]> = {
   free: ['idle', 'Free'], occupied: ['ok', 'Occupied'], archived: ['idle', 'Archived'],
   paid: ['ok', 'Paid'], partial: ['warn', 'Part paid'], overdue: ['bad', 'Overdue'], covered: ['info', 'Cheque in hand'], due: ['warn', 'Due soon'], upcoming: ['idle', 'Upcoming'], cancelled: ['idle', 'Cancelled'],
   pending: ['warn', 'Pending'], deposited: ['info', 'Deposited'], cleared: ['ok', 'Cleared'], bounced: ['bad', 'Bounced'], returned: ['idle', 'Returned'],
-  posted: ['ok', 'Received'], clearing: ['info', 'Clearing'], reversed: ['bad', 'Reversed'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'], credit: ['info', 'Credit note'],
+  posted: ['ok', 'Received'], clearing: ['info', 'Clearing'], reversed: ['bad', 'Cancelled or bounced'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'], credit: ['info', 'Credit note'],
   present: ['ok', 'Present'], late: ['warn', 'Late'], early: ['warn', 'Left early'], lateEarly: ['warn', 'Late, left early'], absent: ['bad', 'Absent'], leave: ['info', 'On leave'], off: ['idle', 'Day off'], none: ['idle', 'No record'],
 };
 export function Status({ s }: { s: string }) { const { t } = useI18n(); const [tone, label] = STATUS[s]; return <Badge tone={tone}>{t(label)}</Badge>; }

@@ -25,6 +25,9 @@ Choices made while building version 1. Tell us which ones do not match how the c
 - The security deposit has no VAT. It follows the client through renewals and can be refunded on termination.
 
 ## Payments and cheques
+- A payment entered by mistake is cancelled, not erased: the receipt stays in the list as Cancelled and a reversing entry is posted, so the books always explain themselves. A cheque payment is undone by marking the cheque bounced.
+- A contract entered by mistake can be deleted with its schedule, cheques and invoices, once its payments are cancelled. Deleted invoice numbers are skipped, not reused. A real contract that ends is terminated, not deleted.
+- A client can be deleted once they have no contracts, invoices or payments.
 - A payment covered by a cheque in hand is not counted as overdue. It shows as Cheque in hand.
 - The balance goes down when a cheque is deposited. It counts as collected when it clears. If it bounces, the balance returns.
 - A bounced cheque replaces the overdue alert for the same payment, so one problem shows once.

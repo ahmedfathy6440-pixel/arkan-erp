@@ -11,7 +11,7 @@ import {
   Button, Code, Confirm, DateField, DateInput, DateText, Empty, Facts, FilterSelect, IconButton, Modal, ModalForm, Money, NumberField, PageHead, Panel, Picker, SearchBox, SelectField, Stat, StatStrip,
   Status, Table, Tabs, TextField, TextLink, toast, useForm,
 } from '../ui/kit';
-import { ChequeActions, METHOD, PaymentForm, zero } from './Money';
+import { CancelPayment, ChequeActions, METHOD, PaymentForm, zero } from './Money';
 import { FilesPanel } from './Files';
 
 export const CATEGORY: Record<ExpenseCategory, string> = { rent: 'Building rent', utilities: 'Utilities', salaries: 'Salaries', maintenance: 'Maintenance', marketing: 'Marketing', other: 'Other' };
@@ -95,7 +95,7 @@ function Payments() {
       <div className="flex flex-wrap gap-2 border-b border-line p-3"><SearchBox value={q.get('q') ?? ''} onChange={(v) => set({ q: v })} placeholder={t('Search receipt, client or reference')} /><FilterSelect label={t('Method')} value={method} onChange={(v) => set({ method: v })} options={[['', t('All methods')], ...(Object.keys(METHOD) as PayMethod[]).map((m): [string, string] => [m, t(METHOD[m])])]} /></div>
       <Table label={t('Payments received')} rows={rows} rowKey={(p) => p.id} initialSort={['d', -1]} empty={<Empty title={t('No payments to show')} body={t('Press Record payment when a client pays.')} />} cols={[
         { key: 'n', head: t('Receipt'), sort: (p) => p.receiptNo, cell: (p) => <TextLink to={`/print/receipt/${p.id}`}><Code>{p.receiptNo}</Code></TextLink> }, { key: 'd', head: t('Date'), sort: (p) => p.date, cell: (p) => <DateText d={p.date} /> }, { key: 'c', head: t('Client'), sort: (p) => name(byId(db.clients, p.clientId)), cell: (p) => <TextLink to={`/clients/${p.clientId}`} className="block min-w-44 text-ink!">{name(byId(db.clients, p.clientId))}</TextLink> },
-        { key: 'm', head: t('Method'), sort: (p) => p.method, cell: (p) => <span className="whitespace-nowrap">{t(METHOD[p.method])}</span> }, { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), sort: (p) => p.amount, end: true, cell: (p) => <Money strong n={p.amount} /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> },
+        { key: 'm', head: t('Method'), sort: (p) => p.method, cell: (p) => <span className="whitespace-nowrap">{t(METHOD[p.method])}</span> }, { key: 'r', head: t('Reference'), cell: (p) => <Code>{p.reference || '-'}</Code> }, { key: 'a', head: t('Amount'), sort: (p) => p.amount, end: true, cell: (p) => <Money strong n={p.amount} /> }, { key: 's', head: t('Status'), cell: (p) => <Status s={p.status} /> }, { key: 'x', head: t('Actions'), end: true, cell: (p) => <CancelPayment p={p} /> },
       ]} />
       {who && <ChooseDebtor onClose={() => setWho(false)} onPick={(id) => { setWho(false); setClient(id); }} />}{client && <PaymentForm clientId={client} contractId={null} onClose={() => setClient(null)} />}
     </Panel>

@@ -113,6 +113,23 @@ describe('money', () => {
   });
 });
 
+describe('undo mistakes', () => {
+  it('cancels a payment, then deletes the contract and the client', () => {
+    const { c, k } = newEjari(200); const bal = () => E.totals(E.receivables(db, { contractId: k.id })).balance; const b0 = bal();
+    const p = ops.recordPayment(db, { clientId: c.id, contractId: k.id, amount: 1000, date: t, method: 'cash', reference: '', note: '' }); expect(bal()).toBeCloseTo(b0 - 1000, 2);
+    expect(() => ops.deleteContract(db, k.id)).toThrow(/Cancel them first/); expect(() => ops.cancelPayment(db, p.id, '')).toThrow(/reason/);
+    const cash = () => E.trialBalance(db).find((a) => a.code === '1000')!; const c0 = cash().debit;
+    ops.cancelPayment(db, p.id, 'Entered twice'); expect(bal()).toBeCloseTo(b0, 2); expect(cash().debit).toBeCloseTo(c0 - 1000, 2); expect(() => ops.cancelPayment(db, p.id, 'x')).toThrow(/already/); arMatches();
+    const ledger = db.ledger.length; ops.deleteContract(db, k.id); expect(db.ledger.length).toBeLessThan(ledger); expect(E.unitStatus(db, k.unitIds[0])).toBe('free'); arMatches();
+    ops.deleteClient(db, c.id); expect(E.byId(db.clients, c.id)).toBeUndefined(); expect(db.payments.some((x) => x.id === p.id)).toBe(false); arMatches();
+  });
+  it('deleting a renewal makes the old contract current again; cheque payments need a bounce', () => {
+    const { u, k } = newEjari(10); const n = ops.renewContract(db, k.id, { clientId: k.clientId, type: 'ejari', unitIds: [u.id], start: addDays(k.end, 1), end: addMonths(k.end, 12), rent: 3600, plan: 'one', chequeCount: 1, deposit: 0, ejariNo: '', notes: '' });
+    expect(() => ops.deleteContract(db, k.id)).toThrow(/newer contract/); ops.deleteContract(db, n.id); expect(k.stored).toBe('live'); expect(k.nextContractId).toBeNull(); arMatches();
+    const q = db.payments.find((p) => p.chequeId && p.status === 'posted')!; expect(() => ops.cancelPayment(db, q.id, 'x')).toThrow(/bounced/);
+  });
+});
+
 describe('payroll', () => {
   it('posts the expense once and deducts absence and advances', () => {
     const last = db.payslips; expect(last.filter((p) => p.absentDays === 1)).toHaveLength(1); expect(last.filter((p) => p.advances === 500)).toHaveLength(1);
