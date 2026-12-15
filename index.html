@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" dir="ltr" style="background:#000d20">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000d20" />
+    <meta name="description" content="Arkan Business Center ERP: units, contracts, renewals, accounting and HR." />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <title>Arkan ERP</title>
+    <script type="module" crossorigin src="./assets/index-CVtc0CkP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BIZ806hZ.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot-fail" hidden style="font:16px/1.6 system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:24px;text-align:center;color:#f1f6fb">
+      <p style="font-weight:700;font-size:19px">The page could not start in this browser.</p>
+      <p>Open the link in Chrome or Safari and make sure the phone is up to date. Private or incognito windows can also block it.</p>
+      <p dir="rtl" lang="ar" style="font-weight:700;font-size:19px;margin-top:28px">تعذر تشغيل الصفحة في هذا المتصفح.</p>
+      <p dir="rtl" lang="ar">افتح الرابط في كروم أو سفاري وتأكد أن الهاتف محدّث. النوافذ الخاصة أو المتخفية قد تمنعه أيضاً.</p>
+    </div>
+    <script>
+      window.arkanFailed = function () { var r = document.getElementById('root'); if (r && r.children.length) return; document.getElementById('boot-fail').hidden = false; };
+      window.addEventListener('error', function () { setTimeout(window.arkanFailed, 300); });
+      setTimeout(window.arkanFailed, 9000);
+    </script>
+  </body>
+</html>
