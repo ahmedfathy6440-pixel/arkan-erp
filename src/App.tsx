@@ -81,7 +81,7 @@ function Shell({ path }: { path: string }) {
     <div className="min-h-dvh lg:ps-58">
       <a href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }} className="sr-only z-50 rounded bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:start-2 focus:top-2">{t('Skip to content')}</a>
       {open && <button type="button" aria-label={t('Close menu')} className="fixed inset-0 z-30 bg-midnight/55 lg:hidden" onClick={() => setOpen(false)} />}
-      <aside id="nav" className={cx('on-navy fixed inset-y-0 start-0 z-40 flex w-58 flex-col bg-midnight text-mist transition-transform duration-200', !open && 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full')}>
+      <aside id="nav" className={cx('on-navy fixed inset-y-0 start-0 z-40 flex w-58 flex-col border-e border-line bg-midnight text-mist transition-transform duration-200', !open && 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full')}>
         <div className="flex items-center justify-between px-4 pt-4 pb-5"><a href={href('/')} className="block"><Logo className="h-11 w-auto" /><span className="mt-1.5 block text-[13px] font-semibold text-white">{lang === 'ar' ? s.centerNameAr : s.centerName}</span></a><button type="button" aria-label={t('Close menu')} className="grid size-11 place-items-center rounded-ctl hover:bg-navy lg:hidden" onClick={() => setOpen(false)}><X size={20} /></button></div>
         <nav aria-label={t('Main menu')} className="grow overflow-y-auto px-2"><ul className="space-y-0.5">{items.map((n) => {
           const on = n.path === '/' ? base === '/' : base.startsWith(n.path);

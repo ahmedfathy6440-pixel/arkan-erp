@@ -19,7 +19,7 @@ export function Portal() {
   return (
     <>
       <PageHead title={t('Hello, {name}', { name: e.name })} sub={t('Today is {date}', { date: dmy(today()) })} />
-      <section className="on-navy mb-5 grid gap-6 rounded-panel bg-midnight p-5 text-mist md:grid-cols-[1fr_minmax(0,360px)] md:items-center md:p-8">
+      <section className="on-navy mb-5 grid gap-6 rounded-panel border border-line bg-midnight p-5 text-mist md:grid-cols-[1fr_minmax(0,360px)] md:items-center md:p-8">
         <div><div className="flex gap-10"><div><p className="text-mist-dim">{t('Check in')}</p><p className="font-display text-4xl font-bold text-white"><Code>{rec?.in || '--:--'}</Code></p></div><div><p className="text-mist-dim">{t('Check out')}</p><p className="font-display text-4xl font-bold text-white"><Code>{rec?.out || '--:--'}</Code></p></div></div><div className="mt-4"><Status s={dayStatus(db, e, today(), rec)} /></div></div>
         {done ? <p className="text-lg font-semibold text-white">{t('Your day is complete. See you next time.')}</p> : <div className="space-y-3 [&_.ctl]:border-navy-line [&_label]:text-mist"><TextField label={t('Note (optional)')} value={note} onChange={setNote} /><button type="button" onClick={press} className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-ctl bg-cyan text-lg font-bold text-midnight transition-colors hover:bg-white active:translate-y-px">{rec?.in ? <LogOut size={21} className="flip" aria-hidden /> : <LogIn size={21} className="flip" aria-hidden />}{t(rec?.in ? 'Check out' : 'Check in')}</button></div>}
       </section>

@@ -14,27 +14,27 @@
   --color-mist: #cfe2ee;
   --color-mist-dim: #93abc0;
 
-  --color-page: #0a1d3b;
-  --color-surface: #10294e;
-  --color-sunken: #16345f;
-  --color-line: #28477a;
-  --color-line-strong: #5b7fb0;
+  --color-page: #000d20;
+  --color-surface: #04142b;
+  --color-sunken: #081d3a;
+  --color-line: #15294a;
+  --color-line-strong: #4b668c;
   --color-ink: #f1f6fb;
   --color-ink-2: #b3c8dd;
   --color-action: #22d3e8;
   --color-action-dark: #8aebf6;
-  --color-action-soft: #0f4560;
+  --color-action-soft: #06303f;
 
   --color-ok: #86e5b0;
-  --color-ok-soft: #114436;
+  --color-ok-soft: #08332a;
   --color-ok-mark: #3cc184;
   --color-warn: #ffd685;
-  --color-warn-soft: #4a3c1a;
+  --color-warn-soft: #382b0c;
   --color-warn-mark: #f0b23e;
   --color-bad: #ffaba1;
-  --color-bad-soft: #55252f;
+  --color-bad-soft: #43171e;
   --color-bad-mark: #f0685c;
-  --color-idle-soft: #26436b;
+  --color-idle-soft: #172c4b;
   /* Text on cyan and on red fills. */
   --color-on-action: #04152b;
 
