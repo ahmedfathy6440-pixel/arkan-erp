@@ -23,7 +23,7 @@ export function MonthBars({ months, values, label }: { months: string[]; values:
               </button>
             ))}
           </div>
-          <div className="mt-1.5 flex gap-[3px] text-[12px] text-ink-2 sm:gap-2" aria-hidden>{months.map((m, i) => <span key={m} className={cx('min-w-0 flex-1 text-center whitespace-nowrap', i % 2 !== (months.length - 1) % 2 && 'max-sm:invisible', i === hot && 'font-bold text-ink')}><span className="inline-block max-sm:-mx-3">{month(m)}</span></span>)}</div>
+          <div className="@container mt-1.5" aria-hidden><div className="flex gap-[3px] text-[12px] text-ink-2 sm:gap-2">{months.map((m, i) => <span key={m} className={cx('min-w-0 flex-1 text-center whitespace-nowrap', i % 3 !== (months.length - 1) % 3 && '@max-2xl:invisible', i === hot && 'font-bold text-ink')}><span className="inline-block @max-2xl:-mx-6">{month(m)}</span></span>)}</div></div>
         </div>
       </div>
       <table className="sr-only"><caption>{label}</caption><thead><tr><th>{t('Month')}</th><th>{t('Amount')}</th></tr></thead><tbody>{months.map((m, i) => <tr key={m}><td>{month(m, true)}</td><td>{money(values[i])}</td></tr>)}</tbody></table>
