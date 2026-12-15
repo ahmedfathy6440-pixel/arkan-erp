@@ -115,10 +115,11 @@ export const normalizePhone = (s: string) => {
   return /^05\d{8}$/.test(d) ? `+971${d.slice(1)}` : /^9715\d{8}$/.test(d) ? `+${d}` : /^5\d{8}$/.test(d) ? `+971${d}` : d;
 };
 export const validPhone = (s: string) => { const p = normalizePhone(s); return /^\+\d{9,15}$/.test(p) && (!p.startsWith('+971') || /^\+971\d{8,9}$/.test(p)); };
-export function saveClient(db: DB, input: ClientInput, id?: string) {
+/** `phoneOptional` is for imported lists, where the phone is often missing. The form still asks for it. */
+export function saveClient(db: DB, input: ClientInput, id?: string, phoneOptional = false) {
   need(input.name.trim(), 'Enter the company name.');
   need(input.contact.trim(), 'Enter the contact person.');
-  need(validPhone(input.phone), 'Enter a valid phone number, for example +971 50 123 4567.');
+  need(validPhone(input.phone) || (phoneOptional && !input.phone), 'Enter a valid phone number, for example +971 50 123 4567.');
   need(!input.email || /^\S+@\S+\.\S+$/.test(input.email), 'Enter a valid email address.');
   const trn = input.trn.replace(/\s/g, '');
   need(!trn || /^\d{15}$/.test(trn), 'A TRN has 15 digits.');

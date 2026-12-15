@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Banknote, Mail, MessageCircle, Pencil, Phone, Plus } from 'lucide-react';
+import { Banknote, FileSpreadsheet, Mail, MessageCircle, Pencil, Phone, Plus } from 'lucide-react';
 import { DeleteButton } from './Delete';
 import { useAlerts, useCan } from '../App';
 import { useI18n } from '../i18n';
@@ -31,7 +31,7 @@ export function ClientsPage() {
     && (!show || (show === 'overdue' ? tot.overdue > 0 : show === 'license' ? !!c.licenseExpiry && diffDays(today(), c.licenseExpiry) <= 30 : units === 0)));
   return (
     <>
-      <PageHead title={t('Clients')} sub={t('{n} clients shown', { n: rows.length })}>{can('clients.edit') && <Button variant="primary" icon={Plus} onClick={() => setAdd(true)}>{t('Add client')}</Button>}</PageHead>
+      <PageHead title={t('Clients')} sub={t('{n} clients shown', { n: rows.length })}>{can('settings') && <LinkButton icon={FileSpreadsheet} to="/excel">{t('Import from Excel')}</LinkButton>}{can('clients.edit') && <Button variant="primary" icon={Plus} onClick={() => setAdd(true)}>{t('Add client')}</Button>}</PageHead>
       <Panel flush>
         <div className="flex flex-wrap gap-2 border-b border-line p-3"><SearchBox value={q.get('q') ?? ''} onChange={(v) => set({ q: v })} placeholder={t('Search name, contact, phone or license')} />
           <FilterSelect label={t('Show')} value={show} onChange={(v) => set({ show: v })} options={[['', t('All clients')], ['overdue', t('With overdue payments')], ['license', t('License ending or expired')], ['none', t('Without an active contract')]]} /></div>
@@ -74,10 +74,10 @@ export function ClientPage({ id }: { id: string }) {
   return (
     <>
       <PageHead back="/clients" backLabel={t('All clients')} title={<bdi>{name(c)}</bdi>} sub={<span className="flex flex-wrap gap-x-4"><span>{t(c.contact)}</span>
-        <a className="inline-flex items-center gap-1.5 text-action hover:underline" href={`tel:${c.phone}`}><Phone size={15} aria-hidden /><Code>{c.phone}</Code></a>{c.email && <a className="inline-flex items-center gap-1.5 text-action hover:underline" href={`mailto:${c.email}`}><Mail size={15} aria-hidden /><bdi>{c.email}</bdi></a>}</span>}>
+        {c.phone && <a className="inline-flex items-center gap-1.5 text-action hover:underline" href={`tel:${c.phone}`}><Phone size={15} aria-hidden /><Code>{c.phone}</Code></a>}{c.email && <a className="inline-flex items-center gap-1.5 text-action hover:underline" href={`mailto:${c.email}`}><Mail size={15} aria-hidden /><bdi>{c.email}</bdi></a>}</span>}>
         {can('contracts.create') && <LinkButton variant="primary" icon={Plus} to={`/contracts?new=1&client=${id}`}>{t('New contract')}</LinkButton>}
         {tot.balance > 0 && can('payments') && <Button icon={Banknote} variant={can('contracts.create') ? 'secondary' : 'primary'} onClick={() => setDlg('pay')}>{t('Record payment')}</Button>}
-        <LinkButton external icon={MessageCircle} to={waLink(c.phone, '')}>{t('WhatsApp')}</LinkButton>
+        {c.phone && <LinkButton external icon={MessageCircle} to={waLink(c.phone, '')}>{t('WhatsApp')}</LinkButton>}
         {can('clients.edit') && <Button icon={Pencil} onClick={() => setDlg('edit')}>{t('Edit')}</Button>}
         <DeleteButton big name={name(c)} body="The client and their files are removed. Delete their contracts and invoices first." perm="contracts.manage" onDelete={(d) => deleteClient(d, id)} after={() => go('/clients')} />
       </PageHead>

@@ -1,5 +1,5 @@
 import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BarChart3, Bell, Building2, CalendarCheck, FileText, Languages, LayoutDashboard, LogOut, Menu, Search, Settings as Cog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, FileSpreadsheet, FileText, Languages, LayoutDashboard, LogOut, Menu, Search, Settings as Cog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
 import mark from './ui/mark.png';
 import { useI18n } from './i18n';
 import { can as allowed, ROLE_NAME, type Perm } from './api/permissions';
@@ -20,6 +20,7 @@ import { EmployeePage, HrPage } from './pages/Hr';
 import { Portal } from './pages/Portal';
 import { SettingsPage } from './pages/Settings';
 import { PrintPage } from './pages/Print';
+import { ExcelPage } from './pages/Excel';
 import { UpdateBanner, VERSION } from './update';
 
 /* ---------- current user ---------- */
@@ -36,7 +37,7 @@ const NAV: { path: string; label: string; icon: LucideIcon; perm: Perm }[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard' }, { path: '/alerts', label: 'Alerts', icon: Bell, perm: 'alerts' },
   { path: '/units', label: 'Units', icon: Building2, perm: 'units.view' }, { path: '/contracts', label: 'Contracts', icon: FileText, perm: 'contracts.view' },
   { path: '/clients', label: 'Clients', icon: Users, perm: 'clients.view' }, { path: '/accounting', label: 'Accounting', icon: Wallet, perm: 'accounting' },
-  { path: '/reports', label: 'Reports', icon: BarChart3, perm: 'reports' }, { path: '/hr', label: 'Staff', icon: CalendarCheck, perm: 'attendance' }, { path: '/settings', label: 'Settings', icon: Cog, perm: 'settings' },
+  { path: '/reports', label: 'Reports', icon: BarChart3, perm: 'reports' }, { path: '/hr', label: 'Staff', icon: CalendarCheck, perm: 'attendance' }, { path: '/excel', label: 'Excel', icon: FileSpreadsheet, perm: 'settings' }, { path: '/settings', label: 'Settings', icon: Cog, perm: 'settings' },
 ];
 
 function route(path: string): { el: ReactNode; perm: Perm | Perm[] } | null {
@@ -50,6 +51,7 @@ function route(path: string): { el: ReactNode; perm: Perm | Perm[] } | null {
     case 'accounting': return { el: <AccountingPage tab={b || 'invoices'} focus={c} />, perm: 'accounting' };
     case 'reports': return { el: <ReportsPage tab={b || 'pl'} />, perm: 'reports' };
     case 'hr': return b === 'employees' && c ? { el: <EmployeePage key={c} id={c} />, perm: 'hr' } : { el: <HrPage tab={b} />, perm: ['hr', 'attendance'] };
+    case 'excel': return { el: <ExcelPage />, perm: 'settings' };
     case 'settings': return { el: <SettingsPage tab={b || 'center'} />, perm: 'settings' };
   }
   return null;

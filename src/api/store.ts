@@ -72,6 +72,9 @@ export function run<T>(perm: Perm | 'self', fn: (draft: DB) => T): T {
   return out;
 }
 
+/** Runs an operation on a copy and throws the copy away: shows what would happen before anything is saved. */
+export function rehearse<T>(fn: (draft: DB) => T): T { setActor(session ?? 'system'); return fn(copy(db!)); }
+
 export function login(email: string, password: string): boolean {
   const u = db!.users.find((x) => x.active && x.email.toLowerCase() === email.trim().toLowerCase() && x.password === password);
   if (!u) return false;
@@ -87,6 +90,8 @@ async function replace(next: DB) {
   try { if (session) localStorage.setItem('arkan-session', session); else localStorage.removeItem('arkan-session'); } catch { /* ignore */ }
   emit(); await persist(next, true);
 }
+/** Puts back the data as it was, used to undo an import. */
+export function restore(prev: DB) { need(byId(db!.users, session)?.role === 'owner', 'Your role does not allow this action.'); db = prev; emit(); void persist(prev, true); }
 export const resetDemo = () => replace(seed());
 export const clearAll = () => replace(emptyDb());
 export const exportJson = () => JSON.stringify({ app: 'arkan-erp', version: 1, exportedAt: new Date().toISOString(), data: db });

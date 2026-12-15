@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Ban, Banknote, FileText, Landmark, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
+import { Ban, Banknote, FileSpreadsheet, FileText, Landmark, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
 import { DeleteButton } from './Delete';
 import { useCan } from '../App';
 import { useI18n } from '../i18n';
@@ -48,7 +48,7 @@ export function ContractsPage() {
   const create = <Button variant="primary" icon={Plus} onClick={() => set({ new: '1' })}>{t('New contract')}</Button>;
   return (
     <>
-      <PageHead title={t('Contracts')} sub={overdue ? t('{n} contracts shown, {amount} overdue', { n: rows.length, amount: money(overdue) }) : t('{n} contracts shown', { n: rows.length })}>{can('contracts.create') && create}</PageHead>
+      <PageHead title={t('Contracts')} sub={overdue ? t('{n} contracts shown, {amount} overdue', { n: rows.length, amount: money(overdue) }) : t('{n} contracts shown', { n: rows.length })}>{can('settings') && <LinkButton icon={FileSpreadsheet} to="/excel">{t('Import from Excel')}</LinkButton>}{can('contracts.create') && create}</PageHead>
       <Panel flush>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <SearchBox value={g('q')} onChange={(v) => set({ q: v })} placeholder={t('Search number, client or unit')} />

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { FileSpreadsheet, Plus } from 'lucide-react';
 import { useAlerts, useCan } from '../App';
 import { useI18n } from '../i18n';
 import { useDb } from '../api/store';
@@ -20,6 +20,12 @@ export function Dashboard() {
   return (
     <>
       <PageHead title={t('Dashboard')} sub={t('Today is {date}', { date: dmy(today()) })}>{can('contracts.create') && <LinkButton to="/contracts?new=1" variant="primary" icon={Plus}>{t('New contract')}</LinkButton>}</PageHead>
+      {!db.units.length && !db.clients.length && can('settings') && (
+        <section className="on-navy mb-5 flex flex-wrap items-center justify-between gap-5 rounded-panel border border-navy-line bg-navy p-5 text-mist md:p-7">
+          <div className="max-w-xl"><h2 className="text-xl font-bold text-white">{t('Start with your own data')}</h2><p className="mt-1">{t('The system is empty. Upload your Excel list of clients and contracts, or add the desks by hand.')}</p></div>
+          <div className="flex flex-wrap gap-2"><a href={href('/excel')} className="inline-flex min-h-12 items-center gap-2 rounded-ctl bg-cyan px-5 font-bold text-midnight transition-colors hover:bg-white"><FileSpreadsheet size={19} aria-hidden />{t('Import from Excel')}</a><a href={href('/units')} className="inline-flex min-h-12 items-center rounded-ctl border border-mist-dim px-5 font-semibold text-white transition-colors hover:border-cyan hover:text-cyan">{t('Add by hand')}</a></div>
+        </section>
+      )}
       <StatStrip cols="grid-cols-2 lg:grid-cols-5">
         <Stat label={t('Active contracts')} value={num(k.active)} to="/contracts" />
         <Stat label={t('Ending in the next 30 days')} value={num(k.expiring30)} tone={k.expiring30 ? 'warn' : undefined} to="/contracts?days=30" />

@@ -1100,5 +1100,73 @@ The unit is removed. A unit used in contracts cannot be deleted: delete the cont
 This day's check-in and check-out are removed.|يُحذف حضور وانصراف هذا اليوم.
 This login is removed. The person can no longer sign in.|يُحذف هذا الحساب ولن يتمكن صاحبه من الدخول.
 Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead.|استخدم هذا لعقد أُدخل بالخطأ. يُحذف العقد وجدول دفعاته وشيكاته وفواتيره وتصبح الوحدة متاحة. احذف مدفوعاته أولاً. لإنهاء عقد حقيقي استخدم زر الإنهاء.
+Months|عدد الأشهر
+Passport expiry|انتهاء جواز السفر
+Visa expiry|انتهاء التأشيرة
+Emirates ID expiry|انتهاء الهوية الإماراتية
+Labour card expiry|انتهاء بطاقة العمل
+Only the first {n} rows are read. Split the file into smaller ones.|تُقرأ أول {n} صف فقط. قسّم الملف إلى ملفات أصغر.
+The phone number {value} is not valid, so it was left empty.|رقم الهاتف {value} غير صحيح، لذلك تُرك فارغاً.
+The date {value} was not understood, so it was left empty.|لم يُفهم التاريخ {value}، لذلك تُرك فارغاً.
+The date {value} was not understood. Write it as DD/MM/YYYY.|لم يُفهم التاريخ {value}. اكتبه بالشكل يوم/شهر/سنة.
+There is no start date, so it was set to {n} months before the end.|لا يوجد تاريخ بداية، لذلك حُسب قبل النهاية بـ {n} شهر.
+There is no end date, so the contract was set to 12 months.|لا يوجد تاريخ نهاية، لذلك اعتُبر العقد لمدة 12 شهراً.
+Meeting rooms are booked by the hour, not by contract.|قاعات الاجتماعات تُحجز بالساعة وليس بعقد.
+There is no rent, so the unit price was used.|لا توجد قيمة إيجار، لذلك استُخدم سعر الوحدة.
+There is no unit number, so unit {code} was used.|لا يوجد رقم وحدة، لذلك استُخدمت الوحدة {code}.
+The paid amount is more than the contract total, so only AED {amount} was recorded.|المبلغ المدفوع أكبر من إجمالي العقد، لذلك سُجل {amount} درهم فقط.
+The client {name} is not in the system. Add the client or the contract first.|العميل {name} غير موجود في النظام. أضف العميل أو العقد أولاً.
+The IBAN is not valid, so it was left empty.|رقم الآيبان غير صحيح، لذلك تُرك فارغاً.
+Ejari|إيجاري
+Guide|دليل
+Sheet|الورقة
+Column|العمود
+Must be filled|يجب تعبئته
+Example|مثال
+Yes|نعم
+Excel|إكسل
+Import from Excel|استيراد من إكسل
+Start with your own data|ابدأ ببياناتك
+The system is empty. Upload your Excel list of clients and contracts, or add the desks by hand.|النظام فارغ. ارفع ملف الإكسل الذي فيه العملاء والعقود، أو أضف المكاتب يدوياً.
+Add by hand|إضافة يدوية
+This file type cannot be read. Open it in Excel, choose Save as, pick Excel Workbook, then upload the new file.|لا يمكن قراءة هذا النوع من الملفات. افتحه في إكسل، واختر حفظ باسم، ثم مصنف إكسل، وارفع الملف الجديد.
+The file is empty.|الملف فارغ.
+The file could not be opened. Check that it is an Excel file and that it has no password.|تعذر فتح الملف. تأكد أنه ملف إكسل وأنه غير محمي بكلمة مرور.
+The Excel file is in your downloads|ملف الإكسل موجود في التنزيلات
+Bring your lists in from Excel, or take everything out to Excel.|أدخل قوائمك من إكسل، أو أخرج كل البيانات إلى إكسل.
+The import was undone|تم التراجع عن الاستيراد
+Upload your own file as it is, in Arabic or English. One sheet with clients, desks and contracts together is fine. You will see what was understood before anything is saved.|ارفع ملفك كما هو، بالعربية أو الإنجليزية. لا مشكلة إن كانت ورقة واحدة تجمع العملاء والمكاتب والعقود. سترى ما تم فهمه قبل حفظ أي شيء.
+One moment|لحظة واحدة
+Choose an Excel file|اختر ملف إكسل
+Download an empty template|تنزيل نموذج فارغ
+File|الملف
+Check before saving|راجع قبل الحفظ
+The rent in my file already includes VAT|الإيجار في ملفي شامل الضريبة
+Tick this if the amounts are what the client pays in total.|ضع علامة إذا كانت المبالغ هي ما يدفعه العميل إجمالاً.
+Choose what each sheet contains, above.|اختر محتوى كل ورقة بالأعلى.
+Add {n} records to the system|إضافة {n} سجل إلى النظام
+Everything in this file is already in the system.|كل ما في هذا الملف موجود في النظام.
+Nothing can be added yet. Check the columns above.|لا يمكن إضافة شيء بعد. راجع الأعمدة بالأعلى.
+Export to Excel|تصدير إلى إكسل
+One file with a sheet for each list: units, clients, contracts, payments, expenses, staff, invoices, cheques, attendance and leave. Someone else can upload it on this same page on their own device.|ملف واحد فيه ورقة لكل قائمة: الوحدات والعملاء والعقود والمدفوعات والمصروفات والموظفون والفواتير والشيكات والحضور والإجازات. يمكن لشخص آخر رفعه من هذه الصفحة على جهازه.
+Download everything as Excel|تنزيل كل البيانات في ملف إكسل
+To move an exact copy with files, invoice numbers and history, use Export all data in Settings, Language and data.|لنقل نسخة مطابقة تشمل الملفات وأرقام الفواتير والسجل، استخدم تصدير كل البيانات من الإعدادات، اللغة والبيانات.
+This sheet contains|محتوى هذه الورقة
+Ignore this sheet|تجاهل هذه الورقة
+This sheet will not be imported. If it has useful data, choose what it contains.|لن تُستورد هذه الورقة. إذا كانت فيها بيانات مفيدة فاختر محتواها.
+{n} rows, {m} columns understood|عدد الصفوف: {n}، الأعمدة المفهومة: {m}
+Choose the column for|اختر العمود الخاص بـ
+Check or change the columns|مراجعة الأعمدة أو تغييرها
+Not in the file|غير موجود في الملف
+For example|مثال
+Already in the system|موجود في النظام
+Rows with a problem|صفوف فيها مشكلة
+Row in Excel|الصف في إكسل
+What is wrong|المشكلة
+Your data is in the system|بياناتك أصبحت في النظام
+Undo this import|التراجع عن هذا الاستيراد
+These rows have a problem and will not be added|هذه الصفوف فيها مشكلة ولن تُضاف
+Good to know|ملاحظات
+These rows were not added. Fix them in Excel and upload the file again: the rest will not be added twice.|لم تُضف هذه الصفوف. صححها في إكسل وارفع الملف مرة أخرى، ولن يتكرر الباقي.
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));
