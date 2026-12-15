@@ -13,7 +13,7 @@ import { TYPE_LABEL } from './Dashboard';
 import { DeleteButton } from './Delete';
 
 const TYPES: UnitType[] = ['ejari', 'office', 'dedicated', 'flexi', 'meeting'];
-const TILE: Record<UnitStatus, string> = { free: 'bg-surface border-line-strong text-ink-2 hover:border-action', occupied: 'bg-ok-soft border-[#a5d8bd] text-ok hover:border-ok', expiring: 'bg-warn-soft border-[#ecc36d] text-warn hover:border-warn', expired: 'bg-bad-soft border-[#efa69e] text-bad hover:border-bad' };
+const TILE: Record<UnitStatus, string> = { free: 'bg-surface border-line-strong text-ink-2 hover:border-action', occupied: 'bg-ok-soft border-ok-mark/55 text-ok hover:border-ok', expiring: 'bg-warn-soft border-warn-mark/60 text-warn hover:border-warn', expired: 'bg-bad-soft border-bad-mark/65 text-bad hover:border-bad' };
 
 export function UnitsPage() {
   const { t, name } = useI18n(); const db = useDb(); const can = useCan(); const [q, set] = useQuery(); const act = useAct();
@@ -45,7 +45,7 @@ export function UnitsPage() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <SearchBox value={q.get('q') ?? ''} onChange={(v) => set({ q: v })} placeholder={t('Search by unit or client')} />
           {type !== 'meeting' && <FilterSelect label={t('Status')} value={status} onChange={(v) => set({ status: v, view: v === 'archived' ? 'table' : view })} options={[['', t('All statuses')], ...(['free', 'occupied', 'expiring', 'expired'] as const).map((s): [string, string] => [s, `${t({ free: 'Free', occupied: 'Occupied', expiring: 'Expiring soon', expired: 'Expired' }[s])} (${counts(s)})`]), ['archived', t('Archived')]]} />}
-          {type !== 'meeting' && <div className="ms-auto flex rounded-ctl border border-line-strong p-0.5" role="group" aria-label={t('View')}>{([['grid', LayoutGrid, 'Board'], ['table', Rows3, 'Table']] as const).map(([v, I, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => set({ view: v })} className={cx('inline-flex min-h-9 items-center gap-2 rounded-[4px] px-3 text-sm font-semibold max-md:min-h-11', view === v ? 'bg-midnight text-white' : 'text-ink-2 hover:text-ink')}><I size={16} aria-hidden />{t(l)}</button>)}</div>}
+          {type !== 'meeting' && <div className="ms-auto flex rounded-ctl border border-line-strong p-0.5" role="group" aria-label={t('View')}>{([['grid', LayoutGrid, 'Board'], ['table', Rows3, 'Table']] as const).map(([v, I, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => set({ view: v })} className={cx('inline-flex min-h-9 items-center gap-2 rounded-[4px] px-3 text-sm font-semibold max-md:min-h-11', view === v ? 'bg-action text-on-action' : 'text-ink-2 hover:text-ink')}><I size={16} aria-hidden />{t(l)}</button>)}</div>}
         </div>
         {view === 'grid' && type !== 'meeting' && rows.length > 0 ? (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2 p-3 max-sm:grid-cols-3" data-testid="board">{rows.map((u) => {

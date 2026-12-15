@@ -12,7 +12,7 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 /* ---------- buttons ---------- */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-action text-white hover:bg-action-dark border border-transparent',
+  primary: 'bg-action text-on-action hover:bg-action-dark border border-transparent',
   secondary: 'bg-surface text-ink border border-line-strong hover:border-action hover:text-action',
   ghost: 'text-action hover:bg-action-soft border border-transparent',
   danger: 'bg-surface text-bad border border-bad-mark hover:bg-bad-soft',
@@ -32,7 +32,7 @@ export const TextLink = ({ to, children, className }: { to: string; children: Re
 
 /* ---------- status ---------- */
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'idle';
-const TONE: Record<Tone, string> = { ok: 'bg-ok-soft text-ok', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', info: 'bg-action-soft text-action-dark', idle: 'bg-[#e6ecf1] text-ink-2' };
+const TONE: Record<Tone, string> = { ok: 'bg-ok-soft text-ok', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', info: 'bg-action-soft text-action-dark', idle: 'bg-idle-soft text-ink-2' };
 const DOT: Record<Tone, string> = { ok: 'bg-ok-mark', warn: 'bg-warn-mark', bad: 'bg-bad-mark', info: 'bg-action', idle: 'bg-line-strong' };
 export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
   <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap', TONE[tone])}><span className={cx('size-1.5 rounded-full', DOT[tone])} aria-hidden />{children}</span>
@@ -263,7 +263,7 @@ export const toast = (m: string, bad?: boolean) => pushToast(m, bad);
 export function Toaster() {
   const [list, set] = useState<{ id: number; m: string; bad?: boolean }[]>([]);
   useEffect(() => { let n = 0; pushToast = (m, bad) => { const id = ++n; set((l) => [...l.slice(-2), { id, m, bad }]); setTimeout(() => set((l) => l.filter((x) => x.id !== id)), bad ? 8000 : 4500); }; }, []);
-  return <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-3 bottom-4 z-50 flex flex-col items-center gap-2">{list.map((x) => <div key={x.id} className={cx('pop flex max-w-lg items-start gap-2 rounded-ctl px-4 py-3 font-semibold text-white shadow-pop', x.bad ? 'bg-bad' : 'bg-midnight')}>{x.bad ? <CircleAlert size={19} className="mt-0.5 shrink-0" aria-hidden /> : <Check size={19} className="mt-0.5 shrink-0 text-cyan" aria-hidden />}{x.m}</div>)}</div>;
+  return <div aria-live="polite" className="no-print pointer-events-none fixed inset-x-3 bottom-4 z-50 flex flex-col items-center gap-2">{list.map((x) => <div key={x.id} className={cx('pop flex max-w-lg items-start gap-2 rounded-ctl px-4 py-3 font-semibold text-white shadow-pop', x.bad ? 'border border-bad-mark bg-bad-soft' : 'border border-navy-line bg-midnight')}>{x.bad ? <CircleAlert size={19} className="mt-0.5 shrink-0" aria-hidden /> : <Check size={19} className="mt-0.5 shrink-0 text-cyan" aria-hidden />}{x.m}</div>)}</div>;
 }
 /** For one-click actions outside a form: shows the reason in a toast if the operation refuses. */
 export function useAct() {

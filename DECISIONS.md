@@ -5,6 +5,7 @@ Choices made while building version 1. Tell us which ones do not match how the c
 ## Brand and design
 - There was no `/brand` folder. With the owner's approval, the logo, colours and fonts come from the existing Arkan ad set: midnight navy, cyan, gold, Montserrat and Cairo.
 - The logo was cut out of an ad image. Replace it with an original file in Settings, Center profile.
+- The whole system is navy, at the owner's request (15/12/2026). Printed documents stay white.
 - Cyan is used on navy only. On white it is too pale to read, so a deeper cyan is used for links and buttons.
 - `ui-ux-pro-max` was the only design skill used. Its generic blue palette and fonts were replaced by the brand.
 
@@ -15,6 +16,14 @@ Choices made while building version 1. Tell us which ones do not match how the c
 - Roles are enforced in the browser only. This is a demo, not security. Do not enter real client data.
 - Demo phone numbers start with +971 50 000, which should not reach anyone. Type your own number in the WhatsApp window to receive a message.
 - The TRN, IBAN, bank and email of the center are demo values. The phone number is the one printed in the ads.
+
+## Excel
+- The owner can upload the center's own list, in Arabic or English. Columns are matched by name, and can be changed by hand before saving. Nothing is saved until the owner confirms, and an import can be undone until the page is left.
+- One sheet can hold clients, desks and contracts. Missing clients and units are created. A contract with no desk number gets the next free desk.
+- Dates are read day first. A contract with only an end date is taken as 12 months. Rent is taken as before VAT unless the box is ticked.
+- If the file has a Paid column and no Payments sheet, the paid amount is recorded on the contract start date.
+- Uploading the same file twice does not add records twice.
+- Invoices, cheques, attendance and leave are exported for reading, not imported. For an exact copy use Export all data.
 
 ## Contracts
 - The largest alert threshold (60 days) decides when a contract becomes Expiring soon.

@@ -19,7 +19,7 @@ export function MonthBars({ months, values, label }: { months: string[]; values:
             {ticks.map((x) => <span key={x} className="pointer-events-none absolute inset-x-0 border-t border-line" style={{ bottom: `${(x / max) * 100}%` }} aria-hidden />)}
             {values.map((v, i) => (
               <button key={months[i]} type="button" aria-label={`${month(months[i], true)}: ${money(v)}`} onMouseEnter={() => setHot(i)} onFocus={() => setHot(i)} onClick={() => setHot(i)} className="relative flex h-full min-w-0 flex-1 items-end focus-visible:outline-offset-0">
-                <span className={cx('block w-full rounded-t-[3px] transition-colors', i === hot ? 'bg-action' : 'bg-[#8cc3cd]')} style={{ height: `${Math.max(0.5, (Math.max(0, v) / max) * 100)}%` }} />
+                <span className={cx('block w-full rounded-t-[3px] transition-colors', i === hot ? 'bg-action' : 'bg-action/45')} style={{ height: `${Math.max(0.5, (Math.max(0, v) / max) * 100)}%` }} />
               </button>
             ))}
           </div>

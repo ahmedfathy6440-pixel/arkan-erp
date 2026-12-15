@@ -5,8 +5,8 @@ Source: the ABC Arkan ad set (colours read from its stylesheet, logo cut from `0
 | Token | Value | Use |
 |---|---|---|
 | Midnight | `#000d20` | Sidebar, login, document headers |
-| Arkan cyan | `#22d3e8` | Accent on navy only (1.8:1 on white, so never text on white) |
-| Deep cyan | `#0a6b7c` | Links, focus and primary actions on white (6.1:1) |
+| Arkan cyan | `#22d3e8` | Links, buttons and focus on navy |
+| Navy | `#0a1d3b`, `#10294e` | Page and panel backgrounds |
 | Gold | `#e4ba64` | Sparing highlight on navy |
 | Ink mist | `#cfe2ee` | Text on navy |
 | Display type | Montserrat | Page titles and large figures, as in the ads |

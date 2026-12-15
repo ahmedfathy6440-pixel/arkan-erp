@@ -37,6 +37,7 @@ npm run check:i18n    finds text without Arabic
 npm run build
 npm run preview       then, in a second terminal:
 npm run e2e           the 14 acceptance tests, in Microsoft Edge
+node tests/excel-e2e.mjs   Excel upload and export between two devices
 ```
 
 Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
