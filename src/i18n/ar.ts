@@ -1060,5 +1060,8 @@ Delete contract|حذف العقد
 Delete contract {number}?|حذف العقد {number}؟
 Use this only for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. If money was received, cancel those payments first. To end a real contract, use Terminate instead. This cannot be undone.|استخدم هذا فقط لعقد أُدخل بالخطأ. سيُحذف العقد وجدول دفعاته وشيكاته وفواتيره وتصبح الوحدة متاحة. إذا استُلمت مبالغ فألغِ الدفعات أولاً. لإنهاء عقد حقيقي استخدم زر الإنهاء. لا يمكن التراجع عن ذلك.
 Contract deleted|تم حذف العقد
+A newer version of the system is ready. Your data stays as it is.|نسخة أحدث من النظام جاهزة. بياناتك تبقى كما هي.
+Update now|تحديث الآن
+Version|النسخة
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));

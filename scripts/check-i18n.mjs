@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const files = []; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(join(d, e.name)) : /\.tsx?$/.test(e.name) && files.push(join(d, e.name)); }; walk('src');
 const ar = readFileSync('src/i18n/ar.ts', 'utf8'); const have = new Set(ar.split('\n').filter((l) => l.includes('|')).map((l) => l.slice(0, l.indexOf('|'))));
-const want = new Map(); const skip = /^(280mm|2visa|3labour|\{YYYY\}|\{NNNN\}|Al Taawun|Mariam Haddad$|M[0-9.]|[A-Z][a-z]+(Up|Down|Left|Right)$|Escape$|Enter$|Segoe|text\/|Content|Arkan ERP|Subject|Storage is|INV-|CN-|OF-|EJ-|AE\d|PAY-|TT|RC-|LC$|MR-|DD-|FX-|P$|V$|C-|AED \$|GET|English$|Switch to English)/;
+const want = new Map(); const skip = /^(Asia\/Dubai|2-digit|280mm|2visa|3labour|\{YYYY\}|\{NNNN\}|Al Taawun|Mariam Haddad$|M[0-9.]|[A-Z][a-z]+(Up|Down|Left|Right)$|Escape$|Enter$|Segoe|text\/|Content|Arkan ERP|Subject|Storage is|INV-|CN-|OF-|EJ-|AE\d|PAY-|TT|RC-|LC$|MR-|DD-|FX-|P$|V$|C-|AED \$|GET|English$|Switch to English)/;
 for (const f of files) {
   if (/ar\.ts$|vite-env|messages\.ts$/.test(f)) continue; let s = readFileSync(f, 'utf8');
   if (f.endsWith('seed.ts')) s = s.replace(/const (FIRST|LAST) = .*\n/g, '').replace(/\[?'[^']*', '[\u0600-\u06FF ]+'/g, '').replace(/user\('.*\n/g, '');

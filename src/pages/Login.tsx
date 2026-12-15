@@ -5,6 +5,7 @@ import { login, useDb } from '../api/store';
 import { ROLE_ABOUT, ROLE_NAME } from '../api/permissions';
 import { activeUnits, unitStatusMap } from '../api/engine';
 import { Logo } from '../App';
+import { VERSION } from '../update';
 import { Button, cx, TextField } from '../ui/kit';
 
 const DEMO = ['owner@demo', 'manager@demo', 'accounts@demo', 'reception@demo', 'staff@demo'];
@@ -36,7 +37,7 @@ export function Login() {
             {bad && <p role="alert" className="flex gap-2 font-semibold text-bad"><CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />{t('The email or password is not correct. Check them and try again.')}</p>}
             <Button type="submit" variant="primary" className="w-full">{t('Sign in')}</Button>
           </form>
-          <p className="mt-6 text-sm text-ink-2">{t(db.settings.dataMode === 'demo' ? 'Test version. All data is invented and stays in this browser.' : 'Test version. Data is saved in this browser only. Export a copy from Settings to keep it safe.')}</p>
+          <p className="mt-6 text-sm text-ink-2">{t(db.settings.dataMode === 'demo' ? 'Test version. All data is invented and stays in this browser.' : 'Test version. Data is saved in this browser only. Export a copy from Settings to keep it safe.')}</p><p className="mt-1 text-sm text-ink-2">{t('Version')} <bdi className="num" dir="ltr">{VERSION}</bdi></p>
         </div>
       </section>
     </div>

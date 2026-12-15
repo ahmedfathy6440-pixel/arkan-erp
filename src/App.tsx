@@ -20,6 +20,7 @@ import { EmployeePage, HrPage } from './pages/Hr';
 import { Portal } from './pages/Portal';
 import { SettingsPage } from './pages/Settings';
 import { PrintPage } from './pages/Print';
+import { UpdateBanner, VERSION } from './update';
 
 /* ---------- current user ---------- */
 const UserCtx = createContext<User>(null!);
@@ -57,11 +58,11 @@ function route(path: string): { el: ReactNode; perm: Perm | Perm[] } | null {
 export function App() {
   const user = useSession(); const path = usePath(); const db = useDb();
   const list = useMemo(() => (user && user.role !== 'employee' ? computeAlerts(db).filter((a) => a.kind !== 'employee_doc' || allowed(user.role, 'hr')) : []), [db, user]);
-  if (!user) return <><Login /><Toaster /></>;
+  if (!user) return <><Login /><Toaster /><UpdateBanner /></>;
   return (
     <UserCtx.Provider value={user}><AlertCtx.Provider value={list}>
       {path.startsWith('/print/') ? <PrintPage path={path} /> : <Shell path={path} />}
-      <Toaster />
+      <Toaster /><UpdateBanner />
     </AlertCtx.Provider></UserCtx.Provider>
   );
 }
@@ -86,7 +87,7 @@ function Shell({ path }: { path: string }) {
             {on && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-cyan" aria-hidden />}<n.icon size={19} className={on ? 'text-cyan' : ''} aria-hidden /><span className="grow">{t(n.label)}</span>{n.path === '/alerts' && live > 0 && <span className="num rounded-full bg-gold px-2 text-[13px] font-bold text-midnight">{live}</span>}</a></li>;
         })}</ul></nav>
         <div className="border-t border-navy-line p-3"><div className="px-1 pb-2"><div className="font-semibold text-white">{name(user)}</div><div className="text-[13px] text-mist-dim">{t(ROLE_NAME[user.role])}</div></div>
-          <button type="button" onClick={() => { go('/'); logout(); }} className="flex min-h-11 w-full items-center gap-3 rounded-ctl px-1 font-semibold hover:bg-navy hover:text-white"><LogOut size={18} className="flip" aria-hidden />{t('Sign out')}</button></div>
+          <button type="button" onClick={() => { go('/'); logout(); }} className="flex min-h-11 w-full items-center gap-3 rounded-ctl px-1 font-semibold hover:bg-navy hover:text-white"><LogOut size={18} className="flip" aria-hidden />{t('Sign out')}</button><p className="px-1 pt-2 text-[12px] text-mist-dim">{t('Version')} <bdi className="num" dir="ltr">{VERSION}</bdi></p></div>
       </aside>
       <header className="sticky top-0 z-20 flex min-h-15 items-center gap-2 border-b border-line bg-surface px-4 md:px-6">
         <button type="button" aria-label={t('Open menu')} aria-expanded={open} aria-controls="nav" className="-ms-2 grid size-11 place-items-center rounded-ctl hover:bg-sunken lg:hidden" onClick={() => setOpen(true)}><Menu size={22} aria-hidden /></button>
