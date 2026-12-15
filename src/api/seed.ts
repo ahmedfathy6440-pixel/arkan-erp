@@ -88,6 +88,30 @@ const STAFF: [string, string, string, string, number, number, number][] = [
   ['Rajesh Kumar', 'راجيش كومار', 'Maintenance technician', 'Operations', 2200, 700, 26],
 ];
 
+function blank(t: string, attendanceStart: string, dataMode: 'demo' | 'live'): DB {
+  const db = {
+    settings: {
+      centerName: 'Arkan Business Center', centerNameAr: 'مركز أركان للأعمال', address: 'Al Taawun, Sharjah, United Arab Emirates', addressAr: 'التعاون، الشارقة، الإمارات العربية المتحدة',
+      trn: '', phone: '+971527713455', email: '', logo: '', bankName: '', bankAccountName: 'Arkan Business Center', bankIban: '',
+      alertDays: [60, 30, 14, 7], installmentDays: 7, licenseDays: 30, employeeDocDays: 30, shiftStart: '09:00', shiftEnd: '18:00', graceMinutes: 10, weekend: [0], attendanceStart,
+      vatRate: 5, invoicePrefix: 'INV-{YYYY}-{NNNN}', invoiceNext: 1, creditPrefix: 'CN-{YYYY}-{NNNN}', creditNext: 1, receiptNext: 1, contractNext: 1, ejariPrefix: 'EJ-', seededOn: t, dataMode,
+    },
+  } as DB;
+  for (const c of COLLECTIONS) (db as unknown as Record<string, unknown[]>)[c] = [];
+  return db;
+}
+
+/**
+ * An empty center for real data: no units, clients, contracts or staff. It keeps the center profile and the five
+ * logins, so the team can sign in and start entering. The employee login is linked once the owner adds staff.
+ */
+export function emptyDb(): DB {
+  const t = today(); const db = blank(t, t, 'live'); const now = `${t}T00:00:00`;
+  const roles: [string, string, string, User['role']][] = [['Owner', 'المالك', 'owner@demo', 'owner'], ['Center manager', 'مدير المركز', 'manager@demo', 'manager'], ['Accountant', 'المحاسب', 'accounts@demo', 'accountant'], ['Receptionist', 'موظف الاستقبال', 'reception@demo', 'reception'], ['Employee', 'الموظف', 'staff@demo', 'employee']];
+  db.users = roles.map(([name, nameAr, email, role], i) => ({ id: `user${i + 1}${Math.random().toString(36).slice(2, 10)}`, createdAt: now, updatedAt: now, createdBy: 'system', name, nameAr, email, password: 'demo123', role, employeeId: null, active: true }));
+  return db;
+}
+
 interface Spec { client: number; type: UnitType; units: number; start: string; months: number; rent: number; plan: PaymentPlan; cheques?: number; deposit?: number; unpaid?: 'all' | 'part'; bounce?: boolean; endIn?: 'terminate' | 'renew'; then?: Partial<Spec> }
 
 export function seed(): DB {
@@ -98,15 +122,8 @@ export function seed(): DB {
   const firstDay = addMonths(t, -17);
   const attendanceStart = monthStart(shiftMonth(monthOf(t), -1));
 
-  const db = {
-    settings: {
-      centerName: 'Arkan Business Center', centerNameAr: 'مركز أركان للأعمال', address: 'Al Taawun, Sharjah, United Arab Emirates', addressAr: 'التعاون، الشارقة، الإمارات العربية المتحدة',
-      trn: '100000000000003', phone: '+971527713455', email: 'info@arkan.example', logo: '', bankName: 'Demo Bank', bankAccountName: 'Arkan Business Center', bankIban: 'AE000000000000000000001',
-      alertDays: [60, 30, 14, 7], installmentDays: 7, licenseDays: 30, employeeDocDays: 30, shiftStart: '09:00', shiftEnd: '18:00', graceMinutes: 10, weekend: [0], attendanceStart,
-      vatRate: 5, invoicePrefix: 'INV-{YYYY}-{NNNN}', invoiceNext: 1, creditPrefix: 'CN-{YYYY}-{NNNN}', creditNext: 1, receiptNext: 1, contractNext: 1, ejariPrefix: 'EJ-', seededOn: t,
-    },
-  } as DB;
-  for (const c of COLLECTIONS) (db as unknown as Record<string, unknown[]>)[c] = [];
+  const db = blank(t, attendanceStart, 'demo');
+  db.settings = { ...db.settings, trn: '100000000000003', email: 'info@arkan.example', bankName: 'Demo Bank', bankIban: 'AE000000000000000000001' };
   ops.setActor('system'); ops.setStamp(firstDay);
 
   /* units */

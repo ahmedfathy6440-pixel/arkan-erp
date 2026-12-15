@@ -9,6 +9,8 @@ Choices made while building version 1. Tell us which ones do not match how the c
 - `ui-ux-pro-max` was the only design skill used. Its generic blue palette and fonts were replaced by the brand.
 
 ## Data
+- The system starts empty for real data (15/12/2026). Browsers that still had the earlier demo data clear it once, the first time they open the new version. Demo data can be loaded again from Settings, Language and data.
+- The five logins and the center profile stay when data is cleared. The TRN and bank details start empty and are filled in Settings.
 - Data is saved in each tester's browser. Two people do not see each other's changes. Use Export and Import to share.
 - Roles are enforced in the browser only. This is a demo, not security. Do not enter real client data.
 - Demo phone numbers start with +971 50 000, which should not reach anyone. Type your own number in the WhatsApp window to receive a message.

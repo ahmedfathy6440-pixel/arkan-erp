@@ -3,14 +3,15 @@
 Open **https://ahmedfathy6440-pixel.github.io/arkan-erp/** on a computer or phone. Nothing to install. Click a demo account to enter (password `demo123`).
 
 Please note:
-- All data is invented. Do not enter real client data or real passwords.
-- Your changes stay in your own browser. Your colleagues do not see them.
-- To start over: sign in as Owner, then Settings, Language and data, Reset demo data.
+- The system starts empty. Enter the center's real data: desks and offices, clients, contracts, staff.
+- Everything is saved automatically in your browser, on your device only. Your colleagues do not see it, and it is lost if you clear the browser's data. Back it up often: Settings, Language and data, Export all data.
+- Before the steps below, set up the center: Settings, Center profile (TRN and bank), then Units, Set total Ejari desks.
+- The steps below are easier with sample data. To try them first, use Settings, Language and data, Load demo data, then Clear all data when you are done.
 
 Write your comments under each item.
 
 ### 1. First look
-Open the link. You should see five demo accounts. Enter as **Owner**.
+Open the link. You should see five accounts. Enter as **Owner**. The system is empty.
 - Works? Yes / No
 - Comment:
 
@@ -36,7 +37,7 @@ Open the same contract and press Renew, for 12 months. The old alert disappears 
 - Comment:
 
 ### 6. Part payment
-Contracts, Overdue only. Open one, press Record payment and enter part of the amount. The overdue amount goes down on the contract, the client, the dashboard and in Reports, Receivables aging.
+Contracts, Overdue only (with demo data loaded, or once a real payment is late). Open one, press Record payment and enter part of the amount. The overdue amount goes down on the contract, the client, the dashboard and in Reports, Receivables aging.
 - Works? Yes / No
 - Comment:
 
@@ -68,7 +69,7 @@ Press the Arabic button at the top. The whole system changes to Arabic, right to
 - Comment:
 
 ### 12. Export and import
-As **Owner**: Settings, Language and data. Export all data, then Reset demo data, then Import the file. Your changes come back.
+As **Owner**: Settings, Language and data. Export all data, then Clear all data, then Import the file. Everything comes back.
 - Works? Yes / No
 - Comment:
 

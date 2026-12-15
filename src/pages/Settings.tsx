@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { CircleAlert, Download, Pencil, Plus, RotateCcw, Upload } from 'lucide-react';
 import { Logo, useUser } from '../App';
 import { useI18n, type Params } from '../i18n';
-import { exportJson, importJson, resetDemo, run, useDb } from '../api/store';
+import { clearAll, exportJson, importJson, resetDemo, run, useDb } from '../api/store';
 import { formatNumber, saveSettings, saveUser, setEjariPrefix } from '../api/ops';
 import { AppError } from '../api/engine';
 import { ROLE_ABOUT, ROLE_NAME } from '../api/permissions';
@@ -31,7 +31,7 @@ function Center() {
     <Form title={t('Center profile')} onSave={() => save(f.v)}>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><span className="rounded-ctl bg-midnight px-5 py-4">{f.v.logo ? <img src={f.v.logo} alt={t('New logo')} className="h-12 w-auto" /> : <Logo className="h-12 w-auto" />}</span><div><div className="flex flex-wrap gap-2"><Button icon={Upload} onClick={() => input.current?.click()}>{t('Change logo')}</Button>{f.v.logo && <Button variant="ghost" onClick={() => f.set({ ...f.v, logo: '' })}>{t('Use the Arkan logo')}</Button>}</div><p className="mt-1 text-sm text-ink-2">{t('A transparent PNG for dark backgrounds works best.')}</p></div><input ref={input} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={(e) => logo(e.target.files?.[0])} /></div>
       <TextField label={t('Center name')} required {...f.bind('centerName')} /><TextField label={t('Center name in Arabic')} required dir="rtl" {...f.bind('centerNameAr')} /><TextField label={t('Address')} {...f.bind('address')} /><TextField label={t('Address in Arabic')} dir="rtl" {...f.bind('addressAr')} />
-      <TextField label={t('TRN (tax number)')} required {...f.bind('trn')} dir="ltr" inputMode="numeric" hint={t('Printed on every tax invoice. The demo number is not real.')} /><TextField label={t('Phone')} {...f.bind('phone')} dir="ltr" /><TextField label={t('Email')} {...f.bind('email')} dir="ltr" /><TextField label={t('Bank')} {...f.bind('bankName')} /><TextField label={t('Account name')} {...f.bind('bankAccountName')} /><TextField label={t('IBAN')} {...f.bind('bankIban')} dir="ltr" />
+      <TextField label={t('TRN (tax number)')} {...f.bind('trn')} dir="ltr" inputMode="numeric" hint={t('Printed on every tax invoice. 15 digits.')} /><TextField label={t('Phone')} {...f.bind('phone')} dir="ltr" /><TextField label={t('Email')} {...f.bind('email')} dir="ltr" /><TextField label={t('Bank')} {...f.bind('bankName')} /><TextField label={t('Account name')} {...f.bind('bankAccountName')} /><TextField label={t('IBAN')} {...f.bind('bankIban')} dir="ltr" />
     </Form>
   );
 }
@@ -73,16 +73,18 @@ function UserForm({ u, onClose }: { u?: User; onClose: () => void }) {
   );
 }
 function Data() {
-  const { t, lang, setLang } = useI18n(); const db = useDb(); const [reset, setReset] = useState(false); const [file, setFile] = useState<{ name: string; text: string } | null>(null); const input = useRef<HTMLInputElement>(null);
+  const { t, lang, setLang } = useI18n(); const db = useDb(); const [reset, setReset] = useState<'demo' | 'clear' | null>(null); const demo = db.settings.dataMode === 'demo'; const [file, setFile] = useState<{ name: string; text: string } | null>(null); const input = useRef<HTMLInputElement>(null);
   return (
     <div className="grid max-w-3xl gap-5">
       <Panel title={t('Language')}><div className="flex gap-2" data-lang-switch><Button aria-pressed={lang === 'en'} variant={lang === 'en' ? 'primary' : 'secondary'} onClick={() => setLang('en')}>English</Button><Button aria-pressed={lang === 'ar'} variant={lang === 'ar' ? 'primary' : 'secondary'} onClick={() => setLang('ar')}>العربية</Button></div></Panel>
       <Panel title={t('Share your test data')}><p className="mb-4 text-ink-2">{t('Everything you enter stays in this browser. To show a colleague what you did, export a file and let them import it. Importing replaces what is in their browser.')}</p><div className="flex flex-wrap gap-2"><Button icon={Download} onClick={() => { download(`arkan-erp-${today()}.json`, exportJson(), 'application/json'); toast(t('Export file saved to your downloads')); }}>{t('Export all data')}</Button><Button icon={Upload} onClick={() => input.current?.click()}>{t('Import a file')}</Button></div>
         <input ref={input} type="file" hidden data-testid="import" accept="application/json,.json" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setFile({ name: x.name, text: await x.text() }); e.target.value = ''; }} /></Panel>
-      <Panel title={t('Demo data')}><p className="mb-4 text-ink-2">{t('Start again with fresh demo data. Dates are set around today, so alerts always have something to show.')}</p><Button variant="danger" icon={RotateCcw} onClick={() => setReset(true)}>{t('Reset demo data')}</Button></Panel>
-      {reset && <Confirm title={t('Reset demo data?')} body={t('Everything entered in this browser is erased and replaced with new demo data. Export first if you want to keep it. This cannot be undone.')} submit={t('Reset demo data')} onClose={() => setReset(false)} onConfirm={async () => { await resetDemo(); toast(t('Demo data is fresh again')); }} />}
+      <Panel title={t('Start again')}><p className="mb-4 text-ink-2">{t(demo ? 'This browser has demo data. Clear it to enter the center real data.' : 'This browser has the center own data. Demo data is invented data for training and testing.')}</p>
+        <div className="flex flex-wrap gap-2"><Button variant="danger" icon={RotateCcw} onClick={() => setReset('clear')}>{t('Clear all data')}</Button><Button icon={RotateCcw} onClick={() => setReset('demo')}>{t('Load demo data')}</Button></div></Panel>
+      {reset === 'clear' && <Confirm title={t('Clear all data?')} body={t('All units, clients, contracts, invoices, payments and staff in this browser are erased. Logins and the center profile stay. Export first if you want to keep a copy. This cannot be undone.')} submit={t('Clear all data')} onClose={() => setReset(null)} onConfirm={async () => { await clearAll(); toast(t('All data cleared. The system is empty.')); }} />}
+      {reset === 'demo' && <Confirm title={t('Load demo data?')} body={t('Everything entered in this browser is erased and replaced with invented demo data. Export first if you want to keep it. This cannot be undone.')} submit={t('Load demo data')} onClose={() => setReset(null)} onConfirm={async () => { await resetDemo(); toast(t('Demo data loaded')); }} />}
       {file && <Confirm title={t('Import this file?')} body={<><bdi className="font-semibold">{file.name}</bdi><br />{t('Everything in this browser is replaced with the data in the file. This cannot be undone.')}</>} submit={t('Import and replace')} onClose={() => setFile(null)} onConfirm={async () => { await importJson(file.text); toast(t('Data imported')); }} />}
-      <p className="text-sm text-ink-2">{t('Demo data loaded on {date}', { date: db.settings.seededOn.split('-').reverse().join('/') })}</p>
+      {demo && <p className="text-sm text-ink-2">{t('Demo data loaded on {date}', { date: db.settings.seededOn.split('-').reverse().join('/') })}</p>}
     </div>
   );
 }

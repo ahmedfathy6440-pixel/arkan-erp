@@ -1027,5 +1027,19 @@ DD/MM/YYYY|يوم/شهر/سنة
 Open calendar|فتح التقويم
 Remove {name}|إزالة {name}
 Something went wrong. Nothing was saved. Try again.|حدث خطأ ولم يُحفظ شيء. حاول مرة أخرى.
+Start again|البدء من جديد
+This browser has demo data. Clear it to enter the center real data.|هذا المتصفح فيه بيانات تجريبية. امسحها لإدخال بيانات المركز الحقيقية.
+This browser has the center own data. Demo data is invented data for training and testing.|هذا المتصفح فيه بيانات المركز. البيانات التجريبية بيانات غير حقيقية للتدريب والتجربة.
+Clear all data|مسح كل البيانات
+Load demo data|تحميل بيانات تجريبية
+Clear all data?|مسح كل البيانات؟
+All units, clients, contracts, invoices, payments and staff in this browser are erased. Logins and the center profile stay. Export first if you want to keep a copy. This cannot be undone.|ستُمسح كل الوحدات والعملاء والعقود والفواتير والمدفوعات والموظفين في هذا المتصفح. تبقى حسابات الدخول وبيانات المركز. صدّر نسخة أولاً إذا أردت الاحتفاظ بها. لا يمكن التراجع عن ذلك.
+All data cleared. The system is empty.|تم مسح كل البيانات وأصبح النظام فارغاً.
+Load demo data?|تحميل بيانات تجريبية؟
+Everything entered in this browser is erased and replaced with invented demo data. Export first if you want to keep it. This cannot be undone.|سيُمسح كل ما أُدخل في هذا المتصفح ويُستبدل ببيانات تجريبية غير حقيقية. صدّر البيانات أولاً إذا أردت الاحتفاظ بها. لا يمكن التراجع عن ذلك.
+Demo data loaded|تم تحميل البيانات التجريبية
+Test version. Data is saved in this browser only. Export a copy from Settings to keep it safe.|نسخة تجريبية. البيانات محفوظة في هذا المتصفح فقط. صدّر نسخة من الإعدادات للاحتفاظ بها.
+Choose an account to enter. The password for all of them is demo123.|اختر حساباً للدخول. كلمة المرور لجميعها demo123.
+Printed on every tax invoice. 15 digits.|يُطبع على كل فاتورة ضريبية. 15 رقماً.
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));

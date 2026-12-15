@@ -6,7 +6,7 @@ import Dexie, { type Table } from 'dexie';
 import { useSyncExternalStore } from 'react';
 import { COLLECTIONS, type DB, type FileRec } from './types';
 import { issueDueInvoices, need, setActor } from './ops';
-import { seed } from './seed';
+import { emptyDb, seed } from './seed';
 import { can, type Perm } from './permissions';
 import { byId } from './engine';
 
@@ -49,8 +49,9 @@ const copy = (d: DB): DB => { const { files, ...rest } = d; return { ...structur
 
 export async function load() {
   try { db = await readDisk(); } catch { persistent = false; }
-  const fresh = !db;
-  if (!db) db = seed();
+  // Data from before real data was allowed is demo data: it is cleared once, so every browser starts empty.
+  const fresh = !db?.settings?.dataMode;
+  if (!db || fresh) db = emptyDb();
   else { const next = copy(db); setActor('system'); if (issueDueInvoices(next)) db = next; }
   try { session = localStorage.getItem('arkan-session'); } catch { /* private window */ }
   await persist(db, fresh);
@@ -87,6 +88,7 @@ async function replace(next: DB) {
   emit(); await persist(next, true);
 }
 export const resetDemo = () => replace(seed());
+export const clearAll = () => replace(emptyDb());
 export const exportJson = () => JSON.stringify({ app: 'arkan-erp', version: 1, exportedAt: new Date().toISOString(), data: db });
 export async function importJson(text: string) {
   let parsed: { app?: string; version?: number; data?: DB };

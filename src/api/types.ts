@@ -110,6 +110,8 @@ export interface Settings {
   shiftStart: string; shiftEnd: string; graceMinutes: number; weekend: number[]; attendanceStart: string;
   vatRate: number; invoicePrefix: string; invoiceNext: number; creditPrefix: string; creditNext: number;
   receiptNext: number; contractNext: number; ejariPrefix: string; seededOn: string;
+  /** live = the center's own data. Missing in data made before real data was allowed. */
+  dataMode?: 'demo' | 'live';
 }
 
 export interface DB {

@@ -4,11 +4,13 @@ Test version of the ERP for Arkan Business Center, Sharjah: units and Ejari desk
 
 **Test link:** https://ahmedfathy6440-pixel.github.io/arkan-erp/
 
-Everything runs in the browser. There is no server and nothing to install. Each person has their own copy of the demo data in their own browser.
+Everything runs in the browser. There is no server and nothing to install.
 
-## Demo logins
+The system starts **empty**, ready for the center's real data. Everything is saved automatically in the browser of the person using it, and stays after closing or refreshing. It is not shared with other people or devices, and it is lost if that browser's data is cleared, so export a copy regularly from Settings, Language and data. Demo data for training can be loaded from the same page.
 
-The password for all of them is `demo123`. On the login screen, one click on an account signs you in.
+## Logins
+
+The password for all of them is `demo123`. On the login screen, one click on an account signs you in. Change the emails and passwords in Settings, Users and roles.
 
 | Role | Email | Can do |
 |---|---|---|
@@ -60,7 +62,8 @@ Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
 
 1. Real backend and shared data for the whole team (Supabase, or the existing Zed ERP backend)
 2. Real sign-in, with permissions enforced on the server
-3. Automatic WhatsApp and email reminders
-4. Online payments
-5. File storage in the cloud, with backups
-6. Spreading a yearly rent over its months in the profit and loss report
+3. Importing existing client and contract lists from Excel
+4. Automatic WhatsApp and email reminders
+5. Online payments
+6. File storage in the cloud, with backups
+7. Spreading a yearly rent over its months in the profit and loss report

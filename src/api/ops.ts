@@ -497,7 +497,7 @@ export function saveUser(db: DB, x: Omit<User, keyof Base>, id: string | undefin
 }
 export function saveSettings(db: DB, patch: Partial<Settings>) {
   const s = { ...db.settings, ...patch }; const trn = s.trn.replace(/\s/g, '');
-  need(s.centerName.trim() && s.centerNameAr.trim(), 'Enter the center name.'); need(/^\d{15}$/.test(trn), 'A TRN has 15 digits.');
+  need(s.centerName.trim() && s.centerNameAr.trim(), 'Enter the center name.'); need(!trn || /^\d{15}$/.test(trn), 'A TRN has 15 digits.');
   need(s.alertDays.length && s.alertDays.every((d) => Number.isInteger(d) && d > 0 && d <= 365), 'Alert days must be whole numbers between 1 and 365.');
   need([s.installmentDays, s.licenseDays, s.employeeDocDays, s.graceMinutes].every((n) => Number.isInteger(n) && n >= 0 && n <= 365), 'Enter whole numbers between 0 and 365.');
   need(minutes(s.shiftEnd) > minutes(s.shiftStart), 'The shift must end after it starts.'); need(s.vatRate >= 0 && s.vatRate <= 100, 'Enter a VAT rate between 0 and 100.');
