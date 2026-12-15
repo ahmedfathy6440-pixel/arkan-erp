@@ -6,5 +6,6 @@ import tailwind from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwind()],
-  build: { chunkSizeWarningLimit: 1200 },
+  // Older targets so phones from 2019 onward can open it.
+  build: { chunkSizeWarningLimit: 1200, target: ['es2019', 'safari13', 'chrome80', 'firefox78'], cssTarget: ['safari13', 'chrome80'] },
 });
