@@ -99,14 +99,19 @@ export function parseCsv(text: string): string[][] {
 /* ---------- understanding a sheet ---------- */
 export interface SheetPlan { sheet: string; rows: Cell[][]; header: number; kind: Kind | ''; map: Record<string, number> }
 const names = (x: Field) => [x.label, x.ar, ...x.also.split('|')].map(norm);
+/** Columns of land registry forms that share words with ours, such as the total area, which is not a total amount. */
+const NOT_OURS = /(^| )(area|sqm|ownership|plot|gov|bedrooms?|bathrooms?|investment|building|property|مساحه|سند|ارض|حمامات|غرف|استثمار|ملك|مبني)( |$)/;
 /** 100 for the same words, less for a header that only contains the name (such as a mobile column with extra words). */
-function score(header: string, x: Field): number {
-  if (!header) return 0; let best = 0;
+function score(raw: Cell, x: Field): number {
+  // Official forms write both languages in one header, on two lines.
+  const parts = String(raw ?? '').split(/[\r\n]+/).map(norm).filter(Boolean); if (parts.length > 1) return Math.max(...parts.map((p) => score(p, x)));
+  const header = parts[0]; if (!header) return 0; let best = 0;
+  if (x.key !== 'size' && NOT_OURS.test(header)) return 0;
   names(x).forEach((n, i) => { if (header === n) best = Math.max(best, 100 - Math.min(i, 20) * 0.1); else if (n.length > 3 && ` ${header} `.includes(` ${n} `)) best = Math.max(best, 40 + n.length); });
   return best;
 }
 export function matchColumns(header: Cell[], kind: Kind): Record<string, number> {
-  const pairs = FIELDS[kind].flatMap((x) => header.map((h, col) => ({ key: x.key, col, s: score(norm(h), x) }))).filter((p) => p.s > 0).sort((a, b) => b.s - a.s);
+  const pairs = FIELDS[kind].flatMap((x) => header.map((h, col) => ({ key: x.key, col, s: score(h, x) }))).filter((p) => p.s > 0).sort((a, b) => b.s - a.s);
   const map: Record<string, number> = {}; const used = new Set<number>();
   for (const p of pairs) if (!(p.key in map) && !used.has(p.col)) { map[p.key] = p.col; used.add(p.col); }
   return map;
@@ -143,7 +148,9 @@ const METHOD = (x: string) => pick<PayMethod>(x, [['cheque', 'cheque|check|شي�
 const CATEGORY = (x: string) => pick<ExpenseCategory>(x, [['rent', 'rent|building rent|إيجار|إيجار المبنى'], ['salaries', 'salary|salaries|wages|رواتب|راتب'], ['utilities', 'utilities|utility|electricity|water|internet|sewa|dewa|telephone|كهرباء|مياه|ماء|إنترنت|مرافق|المرافق'], ['maintenance', 'maintenance|repair|cleaning|صيانة|نظافة|تنظيف'], ['marketing', 'marketing|advertising|ads|تسويق|إعلانات|إعلان']]);
 const STATUS = (x: string) => pick<'terminated' | 'draft'>(x, [['terminated', 'terminated|cancelled|canceled|closed|تم الإنهاء|ملغي|ملغى|مغلق'], ['draft', 'draft|مسودة']]);
 /** EJ-001, ej 1 and EJ1 are the same desk. */
-const unitKey = (s: string) => norm(s).replace(/ /g, '').replace(/(\D|^)0+(?=\d)/g, '$1');
+const unitKey = (s: string) => (norm(s).match(/\d+|[^\d\s]+/g) ?? []).map((x) => x.replace(/^0+(?=\d)/, '')).join('-');
+/** "401 - 03 - ب" and "401-03 ب" are written the same way. */
+const tidyCode = (s: string) => s.replace(/\s*-\s*/g, '-').replace(/-(?=[\u0621-\u064a])/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- importing ---------- */
 export interface Issue { sheet: string; row: number; message: string; params?: Record<string, string> }
@@ -153,7 +160,7 @@ const CUT = 3000;
 
 export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boolean }): ImportResult {
   const out: ImportResult = { added: { units: 0, clients: 0, employees: 0, contracts: 0, payments: 0, expenses: 0 }, existing: 0, errors: [], notes: [] };
-  const hasPayments = plans.some((p) => p.kind === 'payments'); const t = today(); const clients0 = db.clients.length, units0 = db.units.length;
+  const hasPayments = plans.some((p) => p.kind === 'payments'); const t = today(); const clients0 = db.clients.length, units0 = db.units.length, contracts0 = db.contracts.length;
   const clientBy = (name: string): Client | undefined => { const n = norm(name); return db.clients.find((c) => norm(c.name) === n || (!!c.nameAr && norm(c.nameAr) === n)); };
   const unitBy = (code: string): Unit | undefined => { const k = unitKey(code); return db.units.find((u) => !u.archived && unitKey(u.code) === k); };
 
@@ -168,7 +175,7 @@ export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boole
       const before = snapshot(db);
       try {
         const done = kind === 'units' ? unit(v) : kind === 'clients' ? !!client(v, 'name', note, true) : kind === 'employees' ? employee(v, note) : kind === 'contracts' ? contract(v, p, note) : kind === 'payments' ? payment(v) : expense(v);
-        if (!done) out.existing++; else if (kind !== 'units' && kind !== 'clients') out.added[kind]++;
+        if (!done) out.existing++; else if (kind !== 'units' && kind !== 'clients' && kind !== 'contracts') out.added[kind]++;
         out.notes.push(...notes);
       } catch (e) {
         Object.assign(db, before); if (!(e instanceof AppError)) throw e; out.errors.push({ sheet: p.sheet, row: r.row, message: e.message, params: e.params });
@@ -176,7 +183,7 @@ export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boole
     }
   }
   // Counted at the end, because contract rows also add the clients and units they mention.
-  out.added.clients = db.clients.length - clients0; out.added.units = db.units.length - units0;
+  out.added.clients = db.clients.length - clients0; out.added.units = db.units.length - units0; out.added.contracts = db.contracts.length - contracts0;
   return out;
 
   /* Each function returns false when the record is already there, so importing the same file twice adds nothing. */
@@ -205,6 +212,8 @@ export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boole
   }
 
   function contract(v: Row, p: SheetPlan, note: (m: string, p?: Record<string, string>) => void): boolean {
+    // A desk with no tenant is a free desk, not a mistake.
+    if (!toText(v('client')) && toText(v('units')) && isBlank(v('start')) && isBlank(v('end'))) { const code = tidyCode(toText(v('units'))); if (unitBy(code)) return false; makeUnit(code, TYPE(toText(v('type'))) ?? typeOfCode(code), 0, 0); return true; }
     ops.need(toText(v('client')), 'Choose a client.');
     const months = toNumber(v('months')); let start = toDate(v('start')), end = toDate(v('end'));
     for (const k of ['start', 'end']) ops.need(isBlank(v(k)) || toDate(v(k)), 'The date {value} was not understood. Write it as DD/MM/YYYY.', { value: toText(v(k)) });
@@ -212,10 +221,11 @@ export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boole
     if (!start) { start = addMonths(addDays(end!, 1), -span); note('There is no start date, so it was set to {n} months before the end.', { n: String(span) }); }
     if (!end) { end = addDays(addMonths(start, span), -1); if (!months) note('There is no end date, so the contract was set to 12 months.'); }
     ops.need(end > start, 'The end date must be after the start date.');
-    let type = TYPE(toText(v('type'))); const codes = toText(v('units')).split(/[,،;+&\n/]| and | و /).map((x) => x.trim()).filter(Boolean); const known = codes.map((c) => unitBy(c) ?? (/^\d+$/.test(c) ? unitBy(`${db.settings.ejariPrefix}${c}`) : undefined));
+    let type = TYPE(toText(v('type'))); const codes = toText(v('units')).split(/[,،;+&\n/]| and | و /).map(tidyCode).filter(Boolean); const known = codes.map((c) => unitBy(c) ?? (/^\d+$/.test(c) ? unitBy(`${db.settings.ejariPrefix}${c}`) : undefined));
     type = known.find((u) => !!u)?.type ?? type ?? (codes.length ? typeOfCode(codes[0]) : null) ?? TYPE(p.sheet) ?? 'ejari'; ops.need(type !== 'meeting', 'Meeting rooms are booked by the hour, not by contract.');
     const n = ops.contractMonths(start, end); let rent = toNumber(v('rent')); if (rent !== null && opt.rentHasVat) rent = r2(rent / (1 + db.settings.vatRate / 100));
-    if (!rent) { rent = r2(sum(known.filter((u) => !!u), (u) => (u.priceYearly * n) / 12)); if (rent > 0) note('There is no rent, so the unit price was used.'); } ops.need(rent > 0, 'Enter a rent amount above zero.');
+    if (!rent) { rent = r2(sum(known.filter((u) => !!u), (u) => (u.priceYearly * n) / 12)); note(rent > 0 ? 'There is no rent, so the unit price was used.' : 'There is no rent in the file. Enter it later on the contract page.'); }
+    ops.need(rent >= 0, 'Enter a rent amount above zero.');
     const c = client(v, 'client', note)!; const each = codes.length || 1; const yearly = r2((rent / each / n) * 12);
     let unitIds = codes.map((code, i) => (known[i] ?? makeUnit(code, type!, r2(yearly / 12), yearly)).id); let auto = false;
     if (!codes.length) {
@@ -230,9 +240,9 @@ export function applyImport(db: DB, plans: SheetPlan[], opt: { rentHasVat: boole
     let prev: Contract | undefined;
     for (const id of unitIds) { const b = unitBlocker(db, id, start, end); if (!b || b.stored !== 'live' || b.end >= start) continue; if (b.clientId === c.id && b.unitIds.length === unitIds.length && b.unitIds.every((u) => unitIds.includes(u))) prev = b; else if (b.end <= t) ops.terminateContract(db, b.id, { date: b.end, reason: '', refundDeposit: false, method: 'bank' }); }
     const cheques = Math.round(toNumber(v('cheques')) ?? 0); const plan = PLANS(toText(v('plan'))) ?? (cheques > 1 ? 'pdc' : 'one'); const status = STATUS(toText(v('status')));
-    const input: ops.ContractInput = { clientId: c.id, type, unitIds, start, end, rent, plan, chequeCount: Math.min(24, Math.max(1, cheques || (plan === 'pdc' ? 4 : 1))), deposit: Math.max(0, toNumber(v('deposit')) ?? 0), ejariNo: toText(v('ejariNo')), notes: toText(v('notes')), draft: status === 'draft' };
+    const input: ops.ContractInput = { clientId: c.id, type, unitIds, start, end, rent, plan, chequeCount: Math.min(24, Math.max(1, cheques || (plan === 'pdc' ? 4 : 1))), deposit: Math.max(0, toNumber(v('deposit')) ?? 0), ejariNo: toText(v('ejariNo')), notes: toText(v('notes')), draft: status === 'draft', rentUnknown: rent === 0 };
     const k = prev && !input.draft ? ops.renewContract(db, prev.id, input) : ops.createContract(db, input);
-    const paid = hasPayments || input.draft ? 0 : r2(toNumber(v('paid')) ?? 0);
+    const paid = hasPayments || input.draft || rent === 0 ? 0 : r2(toNumber(v('paid')) ?? 0);
     if (paid > 0) {
       const open = sum(receivables(db, { contractId: k.id }), (x) => x.balance); if (paid > open + 0.004) note('The paid amount is more than the contract total, so only AED {amount} was recorded.', { amount: ops.aed(open) });
       ops.recordPayment(db, { clientId: c.id, contractId: k.id, amount: Math.min(paid, open), date: start <= t ? start : t, method: 'bank', reference: '', note: '' });
@@ -277,7 +287,7 @@ export function exportSheets(db: DB, t: (s: string, p?: Record<string, string>) 
   const doc = (id: string, type: string) => day(db.employeeDocs.find((d) => d.employeeId === id && d.type === type)?.expiry);
   return [
     rows('units', activeUnits(db), (u) => ({ ...u, type: t(text.type[u.type]) })), rows('clients', db.clients, (c) => ({ ...c, ...info(c), nationality: t(c.nationality) })),
-    rows('contracts', [...db.contracts].sort((a, b) => a.start.localeCompare(b.start)), (c) => ({ client: cl(c.clientId), units: codes(c), type: t(text.type[c.type]), start: day(c.start), end: day(c.end), months: ops.contractMonths(c.start, c.end), rent: c.rent, plan: t(text.plan[c.plan]), cheques: c.plan === 'pdc' ? c.installmentsCount : null, deposit: c.deposit, paid: sum(receivables(db, { contractId: c.id }), (x) => x.paid), ejariNo: c.ejariNo, status: t(text.status(contractStatus(db, c))), ...info(byId(db.clients, c.clientId)), notes: c.notes })),
+    rows('contracts', [...db.contracts].sort((a, b) => a.start.localeCompare(b.start)), (c) => ({ client: cl(c.clientId), units: codes(c), type: t(text.type[c.type]), start: day(c.start), end: day(c.end), months: ops.contractMonths(c.start, c.end), rent: c.rent || null, plan: t(text.plan[c.plan]), cheques: c.plan === 'pdc' ? c.installmentsCount : null, deposit: c.deposit, paid: sum(receivables(db, { contractId: c.id }), (x) => x.paid), ejariNo: c.ejariNo, status: t(text.status(contractStatus(db, c))), ...info(byId(db.clients, c.clientId)), notes: c.notes })),
     rows('payments', db.payments.filter((p) => p.status !== 'reversed').sort((a, b) => a.date.localeCompare(b.date)), (p) => { const c = byId(db.contracts, p.contractId); return { client: cl(p.clientId), unit: c ? codes(c) : '', amount: p.amount, date: day(p.date), method: t(text.method[p.method]), reference: p.reference || p.receiptNo, notes: p.note }; }),
     rows('expenses', db.expenses, (e) => ({ ...e, date: day(e.date), category: t(text.category[e.category]), description: t(e.description), supplier: t(e.supplier), method: t(text.method[e.method]) })),
     rows('employees', db.employees, (e) => ({ ...e, title: t(e.title), department: t(e.department), joinDate: day(e.joinDate), bank: t(e.bank), passport: doc(e.id, 'passport'), visa: doc(e.id, 'visa'), eid: doc(e.id, 'eid'), labour: doc(e.id, 'labour') })),

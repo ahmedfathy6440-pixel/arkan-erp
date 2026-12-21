@@ -104,7 +104,8 @@ export function setEjariPrefix(db: DB, prefix: string) {
   need(p && p.length <= 8 && !/\d$/.test(p), 'Enter a prefix of 1 to 8 characters that does not end in a number, for example EJ-.');
   if (p === db.settings.ejariPrefix) return;
   need(!db.units.some((u) => u.type !== 'ejari' && u.code.startsWith(p)), 'Other units already use this prefix.');
-  db.units.filter((u) => u.type === 'ejari').forEach((u) => touch(u, { code: ejariCode(p, codeNumber(u.code)) }));
+  // Only desks numbered by the system change. Codes such as 401-12 come from the municipality and must stay.
+  const old = db.settings.ejariPrefix; db.units.filter((u) => u.type === 'ejari' && u.code.startsWith(old) && /^\d+$/.test(u.code.slice(old.length))).forEach((u) => touch(u, { code: ejariCode(p, codeNumber(u.code)) }));
   db.settings.ejariPrefix = p; log(db, 'settings', 'settings', 'Ejari prefix set to {prefix}', { prefix: p });
 }
 
@@ -135,7 +136,9 @@ export function saveClient(db: DB, input: ClientInput, id?: string, phoneOptiona
 /* ---------- contracts ---------- */
 export interface ContractInput {
   clientId: string; type: UnitType; unitIds: string[]; start: string; end: string; rent: number; plan: PaymentPlan; chequeCount: number;
-  deposit: number; ejariNo: string; notes: string; draft?: boolean; firstChequeNo?: string; chequeBank?: string;
+  deposit: number; ejariNo: string; notes: string; draft?: boolean;
+  /** Imported lists such as the municipality's have no amounts: the contract is kept and its rent is entered later. */
+  rentUnknown?: boolean; firstChequeNo?: string; chequeBank?: string;
 }
 export const contractMonths = (start: string, end: string) => Math.max(1, Math.round(diffDays(start, addDays(end, 1)) / 30.4375));
 export function schedule(input: Pick<ContractInput, 'start' | 'end' | 'rent' | 'plan' | 'chequeCount'>, vatRate: number) {
@@ -155,7 +158,7 @@ function validateContract(db: DB, x: ContractInput, ignoreId?: string | null) {
   need(x.unitIds.length, 'Choose at least one unit.');
   need(isDate(x.start) && isDate(x.end), 'Enter a valid start and end date.');
   need(x.end > x.start, 'The end date must be after the start date.');
-  need(money(x.rent), 'Enter a rent amount above zero.');
+  need(money(x.rent) || (x.rentUnknown && x.rent === 0), 'Enter a rent amount above zero.');
   need(x.deposit >= 0, 'Amounts cannot be negative.');
   need(x.plan !== 'pdc' || (Number.isInteger(x.chequeCount) && x.chequeCount >= 1 && x.chequeCount <= 24), 'Enter between 1 and 24 cheques.');
   if (x.draft) return;
@@ -166,7 +169,7 @@ function validateContract(db: DB, x: ContractInput, ignoreId?: string | null) {
 }
 function activate(db: DB, c: Contract, x: Pick<ContractInput, 'firstChequeNo' | 'chequeBank'>) {
   if (c.deposit > 0) db.installments.push({ ...base(), contractId: c.id, clientId: c.clientId, kind: 'deposit', seq: 0, dueDate: c.start, net: c.deposit, vat: 0, total: c.deposit, invoiceId: null, cancelled: false });
-  const rows = schedule({ ...c, chequeCount: c.installmentsCount }, c.vatRate);
+  const rows = c.rent > 0 ? schedule({ ...c, chequeCount: c.installmentsCount }, c.vatRate) : [];
   const first = (x.firstChequeNo ?? '').trim();
   const bank = (x.chequeBank ?? '').trim();
   need(c.plan !== 'pdc' || !first || bank, 'Enter the bank.');
@@ -196,6 +199,21 @@ export function activateDraft(db: DB, id: string, x: Pick<ContractInput, 'firstC
   const c = find(db.contracts, id); need(c.stored === 'draft', 'Only a draft can be activated.');
   validateContract(db, { ...c, chequeCount: c.installmentsCount || 1 }, id);
   activate(db, c, x); touch(c, {}); log(db, 'contract', id, 'Contract {number} activated', { number: c.number }); issueDueInvoices(db);
+}
+/** Fills in the rent of a contract that came without one. This creates its payment schedule and invoices. */
+export function setContractRent(db: DB, id: string, x: { rent: number; plan: PaymentPlan; cheques: number }) {
+  const c = find(db.contracts, id); need(c.rent === 0 && c.stored !== 'draft', 'The rent of this contract is already set.'); need(money(x.rent), 'Enter a rent amount above zero.');
+  need(x.plan !== 'pdc' || (Number.isInteger(x.cheques) && x.cheques >= 1 && x.cheques <= 24), 'Enter between 1 and 24 cheques.');
+  const stored = c.stored; touch(c, { rent: r2(x.rent), plan: x.plan, installmentsCount: x.plan === 'pdc' ? x.cheques : 1 });
+  const deposit = c.deposit; c.deposit = 0; activate(db, c, {}); c.deposit = deposit; c.stored = stored;
+  log(db, 'contract', id, 'Rent set to AED {amount}', { amount: aed(c.rent) }); issueDueInvoices(db);
+}
+/** Money received with no invoice in the system, such as takings copied from a cash sheet. `deposit` is money held for the client. */
+export function recordIncome(db: DB, x: { clientId: string; amount: number; date: string; method: PayMethod; reference: string; note: string; deposit?: boolean }) {
+  need(byId(db.clients, x.clientId), 'Choose a client.'); need(money(x.amount), 'Enter an amount above zero.'); need(isDate(x.date) && x.date <= currentDay(), 'The payment date cannot be in the future.');
+  const { deposit, ...rest } = x; const p = { ...base(), ...rest, amount: r2(x.amount), contractId: null, chequeId: null, receiptNo: `RC-${x.date.slice(0, 4)}-${String(db.settings.receiptNext++).padStart(4, '0')}`, status: 'posted' as const, allocations: [] };
+  db.payments.push(p); post(db, x.date, p.receiptNo, 'Receipt {number}', { number: p.receiptNo }, 'payment', p.id, [dr(moneyAccount(x.method), p.amount), cr(deposit ? '2100' : '4030', p.amount)]);
+  log(db, 'client', x.clientId, 'Payment of AED {amount} recorded, receipt {number}', { amount: aed(p.amount), number: p.receiptNo }); return p;
 }
 export function updateContract(db: DB, id: string, patch: { ejariNo: string; notes: string }) { touch(find(db.contracts, id), patch); log(db, 'contract', id, 'Contract details updated'); }
 /**

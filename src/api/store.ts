@@ -92,6 +92,11 @@ async function replace(next: DB) {
 }
 /** Puts back the data as it was, used to undo an import. */
 export function restore(prev: DB) { need(byId(db!.users, session)?.role === 'owner', 'Your role does not allow this action.'); db = prev; emit(); void persist(prev, true); }
+/** Loads data from a private link and signs the owner in. */
+export async function openShared(data: DB, id: string) {
+  need(data?.settings && COLLECTIONS.every((c) => Array.isArray(data[c])), 'This is not a valid Arkan ERP export file. Nothing was changed.');
+  await replace({ ...data, settings: { ...data.settings, sharedId: id } }); const u = db!.users.find((x) => x.role === 'owner' && x.active); if (u) login(u.email, u.password);
+}
 export const resetDemo = () => replace(seed());
 export const clearAll = () => replace(emptyDb());
 export const exportJson = () => JSON.stringify({ app: 'arkan-erp', version: 1, exportedAt: new Date().toISOString(), data: db });

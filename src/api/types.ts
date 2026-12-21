@@ -112,6 +112,8 @@ export interface Settings {
   receiptNext: number; contractNext: number; ejariPrefix: string; seededOn: string;
   /** live = the center's own data. Missing in data made before real data was allowed. */
   dataMode?: 'demo' | 'live';
+  /** The private link this data came from, so opening the same link again never overwrites newer work. */
+  sharedId?: string;
 }
 
 export interface DB {

@@ -25,6 +25,8 @@ Choices made while building version 1. Tell us which ones do not match how the c
 - Uploading the same file twice does not add records twice.
 - Invoices, cheques, attendance and leave are exported for reading, not imported. For an exact copy use Export all data.
 
+- The municipality list has no rent. Those contracts are kept without an amount, marked Not entered, and the rent is typed later on the contract page. Rows with a desk and no tenant become free desks.
+
 ## Contracts
 - The largest alert threshold (60 days) decides when a contract becomes Expiring soon.
 - An expired contract keeps its unit until it is renewed or terminated, because the team still has to contact the client.

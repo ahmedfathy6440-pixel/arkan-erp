@@ -3,3 +3,7 @@ dist
 .DS_Store
 tests/shots
 *.log
+
+# Real center data never goes into the repository
+private/
+*.xlsx

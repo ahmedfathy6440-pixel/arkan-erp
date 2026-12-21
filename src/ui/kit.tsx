@@ -178,7 +178,7 @@ export function DateInput({ value, onChange, ...f }: { value: string; onChange: 
   };
   return (
     <span className="relative block">
-      <input {...f} className="ctl num pe-11 rtl:text-right" dir="ltr" inputMode="numeric" placeholder={t('DD/MM/YYYY')} value={text} onChange={(e) => type(e.target.value)} />
+      <input {...f} className="ctl num pr-11 rtl:pr-3 rtl:pl-11 rtl:text-right" dir="ltr" inputMode="numeric" placeholder={t('DD/MM/YYYY')} value={text} onChange={(e) => type(e.target.value)} />
       <button type="button" aria-label={t('Open calendar')} className="absolute end-0.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded text-ink-2 hover:text-action max-md:size-11" onClick={() => { try { pick.current?.showPicker(); } catch { pick.current?.focus(); } }}><CalendarDays size={17} aria-hidden /></button>
       <input ref={pick} type="date" tabIndex={-1} aria-hidden className="pointer-events-none absolute bottom-0 end-2 size-0 opacity-0" value={isDate(value || '') ? value : ''} onChange={(e) => { if (e.target.value) onChange(e.target.value); }} />
     </span>

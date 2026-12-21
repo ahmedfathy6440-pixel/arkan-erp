@@ -1168,5 +1168,21 @@ Undo this import|التراجع عن هذا الاستيراد
 These rows have a problem and will not be added|هذه الصفوف فيها مشكلة ولن تُضاف
 Good to know|ملاحظات
 These rows were not added. Fix them in Excel and upload the file again: the rest will not be added twice.|لم تُضف هذه الصفوف. صححها في إكسل وارفع الملف مرة أخرى، ولن يتكرر الباقي.
+Not entered|لم تُكتب
+This contract came from a list without amounts. Enter the rent to track its payments and invoices.|هذا العقد جاء من قائمة بدون مبالغ. اكتب الإيجار لمتابعة دفعاته وفواتيره.
+Enter the rent|كتابة الإيجار
+Enter the rent to create the payment schedule.|اكتب الإيجار لإنشاء جدول الدفعات.
+Payments that have already fallen due will show as overdue until you record them.|الدفعات التي حل موعدها ستظهر متأخرة حتى تسجلها.
+The rent of this contract is already set.|إيجار هذا العقد مكتوب من قبل.
+Rent set to AED {amount}|تم تحديد الإيجار بقيمة {amount} درهم
+There is no rent in the file. Enter it later on the contract page.|لا توجد قيمة إيجار في الملف. اكتبها لاحقاً في صفحة العقد.
+This link does not open|هذا الرابط لا يفتح
+Check that the whole link was copied and that the internet is working, then try again.|تأكد أن الرابط منسوخ كاملاً وأن الإنترنت يعمل، ثم حاول مرة أخرى.
+This device already has data|هذا الجهاز عليه بيانات
+It has {n} clients and {m} contracts. The link has {x} clients and {y} contracts. Which one do you want to use?|عليه عدد عملاء {n} وعدد عقود {m}. الرابط فيه عدد عملاء {x} وعدد عقود {y}. أيهما تريد استخدامه؟
+Use the data in the link|استخدام بيانات الرابط
+Keep what is on this device|الاحتفاظ بما على هذا الجهاز
+Using the link replaces what is on this device. This cannot be undone.|استخدام الرابط يستبدل ما على هذا الجهاز. لا يمكن التراجع عن ذلك.
+Opening the center data|جاري فتح بيانات المركز
 `;
 export const AR: Record<string, string> = Object.fromEntries(TEXT.trim().split('\n').map((l) => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));

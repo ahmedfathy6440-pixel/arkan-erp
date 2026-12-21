@@ -42,7 +42,7 @@ export function Dashboard() {
             <div className="space-y-5">{(['ejari', 'office', 'dedicated', 'flexi'] as const).map((type) => { const o = occupancy(db, type); return (
               <a key={type} href={href(`/units?type=${type}`)} className="group -m-1.5 block rounded-ctl p-1.5 hover:bg-hover">
                 <span className="mb-1.5 flex justify-between gap-3"><span className="font-semibold group-hover:text-action">{t(TYPE_LABEL[type])}</span><span className="num text-ink-2" dir="ltr"><span className="font-bold text-ink">{o.pct}%</span>&ensp;{o.used}/{o.total}</span></span>
-                <span className="flex flex-wrap gap-[3px]" aria-hidden>{activeUnits(db, type).slice(0, 400).map((u) => <span key={u.id} className={cx('size-3 rounded-[2px]', CELL[map.get(u.id)!.status])} />)}</span></a>); })}</div>
+                <span className="flex flex-wrap gap-[3px]" aria-hidden>{activeUnits(db, type).slice(0, 1000).map((u) => <span key={u.id} className={cx('size-3 rounded-[2px]', CELL[map.get(u.id)!.status])} />)}</span></a>); })}</div>
             <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-ink-2">{([['occupied', 'Occupied'], ['expiring', 'Expiring soon'], ['expired', 'Expired'], ['free', 'Free']] as const).map(([s, l]) => <li key={s} className="flex items-center gap-1.5"><span className={cx('size-3 rounded-[2px]', CELL[s])} aria-hidden />{t(l)}</li>)}</ul>
           </Panel>
           {can('reports') && <Panel title={t('Revenue, last 12 months')} actions={<TextLink to="/reports/pl" className="inline-flex min-h-11 items-center">{t('Profit and loss')}</TextLink>}><MonthBars months={months} values={pl.income} label={t('Revenue by month, before VAT')} /></Panel>}

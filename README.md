@@ -46,6 +46,10 @@ Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
 
 `npm run build` creates the `dist` folder, which works on any static host. For this link: `bash scripts/deploy.sh` builds and pushes `dist` to the `gh-pages` branch. For Vercel or Netlify use build command `npm run build` and output folder `dist`.
 
+## Private link with the center's data
+
+The site is public, so real data is never published in the clear. `node scripts/encrypt-share.mjs private/center.json` encrypts an export, and `scripts/deploy.sh` publishes the encrypted file. The key exists only in the link it writes to `private/link.txt`. Anyone who has that link can read the data, so send it only to people who should see it. The `private` folder is ignored by git. Running the script again makes a new link and removes the old one at the next deploy.
+
 ## Where things are
 
 | Folder | What it holds |

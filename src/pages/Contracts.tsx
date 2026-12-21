@@ -40,7 +40,7 @@ export function ContractsPage() {
     { key: 'units', head: t('Units'), sort: (r) => r.units, cell: (r) => <Code>{r.c.unitIds.length > 2 ? `${r.units.split(', ').slice(0, 2).join(', ')} +${r.c.unitIds.length - 2}` : r.units}</Code> },
     { key: 'end', head: t('Ends'), sort: (r) => r.c.end, cell: (r) => <DateText d={r.c.end} /> },
     { key: 'status', head: t('Status'), sort: (r) => r.status, cell: (r) => <Status s={r.status} /> },
-    { key: 'rent', head: t('Rent'), sort: (r) => r.c.rent, end: true, cell: (r) => <Money n={r.c.rent} /> },
+    { key: 'rent', head: t('Rent'), sort: (r) => r.c.rent, end: true, cell: (r) => r.c.rent ? <Money n={r.c.rent} /> : <span className="text-sm whitespace-nowrap text-warn">{t('Not entered')}</span> },
     { key: 'due', head: t('Overdue'), sort: (r) => r.tot.overdue, end: true, cell: (r) => (r.tot.overdue ? <Money n={r.tot.overdue} tone="bad" /> : '-') },
     { key: 'x', head: t('Actions'), end: true, cell: (r) => <DeleteButton name={r.c.number} body="Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead." perm="contracts.manage" onDelete={(d) => ops.deleteContract(d, r.c.id)} /> },
   ];
@@ -74,7 +74,7 @@ export function ContractForm({ unitId, clientId, renew, onClose }: { unitId?: st
     const common = { ejariNo: '', notes: '', firstCheque: '', bank: BANKS[0], draft: false, deposit: 0 };
     if (renew) {
       const start = addDays(renew.end, 1); const months = ops.contractMonths(renew.start, renew.end);
-      return { ...common, client: [renew.clientId], type: renew.type, units: renew.unitIds, months: String([1, 3, 6, 12, 24].includes(months) ? months : 12), start, end: addDays(addMonths(start, months), -1), rent: renew.rent, plan: renew.plan, cheques: renew.plan === 'pdc' ? renew.installmentsCount : 4 };
+      return { ...common, client: [renew.clientId], type: renew.type, units: renew.unitIds, months: String([1, 3, 6, 12, 24].includes(months) ? months : 12), start, end: addDays(addMonths(start, months), -1), rent: renew.rent || NaN, plan: renew.plan, cheques: renew.plan === 'pdc' ? renew.installmentsCount : 4 };
     }
     const type: UnitType = unit && unit.type !== 'meeting' ? unit.type : 'ejari'; const start = today();
     return { ...common, client: clientId ? [clientId] : [] as string[], type, units: unit ? [unit.id] : [] as string[], months: '12', start, end: addDays(addMonths(start, 12), -1), rent: unit?.priceYearly ?? NaN, plan: 'one' as PaymentPlan, cheques: 4 };
@@ -138,7 +138,7 @@ export function ContractForm({ unitId, clientId, renew, onClose }: { unitId?: st
 }
 
 /* ---------- contract page ---------- */
-type Dialog = 'renew' | 'end' | 'pay' | 'cheque' | 'edit' | 'delete' | null;
+type Dialog = 'rent' | 'renew' | 'end' | 'pay' | 'cheque' | 'edit' | 'delete' | null;
 export function ContractPage({ id }: { id: string }) {
   const { t, name } = useI18n(); const db = useDb(); const can = useCan(); const act = useAct(); const c = byId(db.contracts, id);
   const [dlg, setDlg] = useState<Dialog>(null); const [target, setTarget] = useState<Receivable | undefined>();
@@ -154,7 +154,7 @@ export function ContractPage({ id }: { id: string }) {
   const facts: [string, ReactNode][] = [
     [t('Type'), t(TYPE_LABEL[c.type])], [t('Start date'), <DateText d={c.start} />],
     [t('End date'), <><DateText d={c.end} />{live && <span className={days < 0 ? 'text-bad' : 'text-ink-2'}> ({days < 0 ? t('{n} days ago', { n: -days }) : t('{n} days left', { n: days })})</span>}</>],
-    [t('Duration'), t('{n} months', { n: ops.contractMonths(c.start, c.end) })], [t('Rent before VAT'), <Money n={c.rent} />], [t('VAT'), `${c.vatRate}%`], [t('Payment plan'), t(PLAN[c.plan])], [t('Security deposit held'), <Money n={held} />],
+    [t('Duration'), t('{n} months', { n: ops.contractMonths(c.start, c.end) })], [t('Rent before VAT'), c.rent ? <Money n={c.rent} /> : t('Not entered')], [t('VAT'), `${c.vatRate}%`], [t('Payment plan'), t(PLAN[c.plan])], [t('Security deposit held'), <Money n={held} />],
     ...(c.type === 'ejari' ? [[t('Ejari or tenancy contract number'), <Code>{c.ejariNo || '-'}</Code>] as [string, ReactNode]] : []),
     [t('Trade license'), <><Code>{client?.licenseNo || '-'}</Code>{client?.licenseExpiry && <>, <DateText d={client.licenseExpiry} /></>}</>],
     ...(c.stored === 'terminated' ? [[t('Terminated on'), <><DateText d={c.terminatedOn} />{c.terminationReason && `, ${t(c.terminationReason)}`}</>] as [string, ReactNode]] : []), [t('Notes'), c.notes],
@@ -172,6 +172,7 @@ export function ContractPage({ id }: { id: string }) {
         {live && can('contracts.manage') && <Button variant="danger" icon={Ban} onClick={() => setDlg('end')}>{t('Terminate')}</Button>}
         <DeleteButton big name={c.number} body="Use this for a contract entered by mistake. The contract, its schedule, cheques and invoices are removed and the unit becomes free. Delete its payments first. To end a real contract, use Terminate instead." perm="contracts.manage" onDelete={(d) => ops.deleteContract(d, id)} after={() => go('/contracts')} />
       </PageHead>
+      {!c.rent && c.stored !== 'draft' && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-warn-mark/60 bg-warn-soft px-4 py-3 text-warn"><p className="font-semibold">{t('This contract came from a list without amounts. Enter the rent to track its payments and invoices.')}</p>{create && <Button variant="primary" icon={Banknote} onClick={() => setDlg('rent')}>{t('Enter the rent')}</Button>}</div>}
       <StatStrip cols="grid-cols-2 lg:grid-cols-4">
         <Stat label={t('Total with VAT and deposit')} value={<Money n={tot.total} />} /><Stat label={t('Paid')} value={<Money n={tot.paid} />} /><Stat label={t('Open balance')} value={<Money n={tot.balance} />} />
         <Stat label={t('Overdue')} value={<Money n={tot.overdue} />} tone={tot.overdue ? 'bad' : undefined} />
@@ -179,7 +180,7 @@ export function ContractPage({ id }: { id: string }) {
       <div className="grid items-start gap-5 2xl:grid-cols-[2.4fr_1fr]">
         <div className="grid min-w-0 gap-5">
           <Panel title={t('Details')}><Facts items={facts} /></Panel>
-          <Panel flush title={t('Payment schedule')}><Table label={t('Payment schedule')} rows={rec} rowKey={(r) => r.id} empty={<Empty title={t('No schedule yet')} body={t('Activate the draft to create the payment schedule.')} />} cols={[
+          <Panel flush title={t('Payment schedule')}><Table label={t('Payment schedule')} rows={rec} rowKey={(r) => r.id} empty={<Empty title={t('No schedule yet')} body={t(c.stored === 'draft' ? 'Activate the draft to create the payment schedule.' : 'Enter the rent to create the payment schedule.')} />} cols={[
             { key: 'n', head: t('Payment'), cell: (r) => <span className="whitespace-nowrap">{r.isDeposit ? t('Security deposit') : t('Installment {n}', { n: r.seq })}</span> },
             { key: 'due', head: t('Due date'), cell: (r) => <DateText d={r.dueDate} /> },
             { key: 'net', head: t('Before VAT'), end: true, cell: (r) => <Money n={inst.get(r.id)?.net ?? 0} /> }, { key: 'vat', head: t('VAT'), end: true, cell: (r) => <Money n={inst.get(r.id)?.vat ?? 0} /> },
@@ -211,12 +212,23 @@ export function ContractPage({ id }: { id: string }) {
           <Activity entity="contract" ids={[id]} />
         </div>
       </div>
+      {dlg === 'rent' && <RentForm c={c} onClose={() => setDlg(null)} />}
       {dlg === 'renew' && <ContractForm renew={c} onClose={() => setDlg(null)} />}
       {dlg === 'pay' && <PaymentForm clientId={c.clientId} contractId={id} target={target} onClose={() => setDlg(null)} />}
       {dlg === 'cheque' && <ChequeForm contractId={id} onClose={() => setDlg(null)} />}
       {dlg === 'end' && <Terminate c={c} held={held} onClose={() => setDlg(null)} />}
       {dlg === 'edit' && <EditContract c={c} onClose={() => setDlg(null)} />}
     </>
+  );
+}
+function RentForm({ c, onClose }: { c: Contract; onClose: () => void }) {
+  const { t } = useI18n(); const rate = useDb().settings.vatRate; const f = useForm({ rent: NaN, plan: 'one' as PaymentPlan, cheques: 4 });
+  return (
+    <ModalForm title={t('Enter the rent')} submit={t('Save')} onClose={onClose} onSubmit={() => { run('contracts.create', (d) => ops.setContractRent(d, c.id, { rent: zero(f.v.rent), plan: f.v.plan, cheques: zero(f.v.cheques) })); toast(t('Saved')); onClose(); }}>
+      <NumberField wide label={t('Rent for the whole period (AED)')} required {...f.bind('rent')} hint={t('Before VAT. VAT {rate}% is added.', { rate })} errors={['Enter a rent amount above zero.']} />
+      <SelectField label={t('Payment plan')} value={f.v.plan} onChange={(p) => f.set({ ...f.v, plan: p as PaymentPlan })} options={(Object.keys(PLAN) as PaymentPlan[]).map((p) => [p, t(PLAN[p])])} />{f.v.plan === 'pdc' && <NumberField label={t('Number of cheques')} whole {...f.bind('cheques')} errors={['Enter between 1 and 24 cheques.']} />}
+      <p className="text-sm text-ink-2 sm:col-span-2">{t('Payments that have already fallen due will show as overdue until you record them.')}</p>
+    </ModalForm>
   );
 }
 function EditContract({ c, onClose }: { c: Contract; onClose: () => void }) {

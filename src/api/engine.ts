@@ -213,8 +213,8 @@ export function alerts(db: DB, t = today()): Alert[] {
     if (c.stored !== 'live') continue;
     const days = diffDays(t, c.end); const client = byId(db.clients, c.clientId); const link = `/contracts/${c.id}`;
     const params = { number: c.number, units: unitCodes(db, c) };
-    if (days < 0) out.push({ key: `contract_expired:${c.id}`, kind: 'contract_expired', severity: 'danger', title: c.type === 'ejari' ? 'Ejari contract expired' : 'Contract expired', params, client, contract: c, date: c.end, days, amount: c.rent, link });
-    else if (days <= maxDays) out.push({ key: `contract_expiring:${c.id}`, kind: 'contract_expiring', severity: days <= 14 ? 'danger' : 'warning', title: c.type === 'ejari' ? 'Ejari contract ending soon' : 'Contract ending soon', params, client, contract: c, date: c.end, days, amount: c.rent, link });
+    if (days < 0) out.push({ key: `contract_expired:${c.id}`, kind: 'contract_expired', severity: 'danger', title: c.type === 'ejari' ? 'Ejari contract expired' : 'Contract expired', params, client, contract: c, date: c.end, days, amount: c.rent || null, link });
+    else if (days <= maxDays) out.push({ key: `contract_expiring:${c.id}`, kind: 'contract_expiring', severity: days <= 14 ? 'danger' : 'warning', title: c.type === 'ejari' ? 'Ejari contract ending soon' : 'Contract ending soon', params, client, contract: c, date: c.end, days, amount: c.rent || null, link });
   }
   const bounced = new Set<string>();
   for (const q of db.cheques) {

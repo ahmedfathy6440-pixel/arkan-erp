@@ -21,6 +21,7 @@ import { Portal } from './pages/Portal';
 import { SettingsPage } from './pages/Settings';
 import { PrintPage } from './pages/Print';
 import { ExcelPage } from './pages/Excel';
+import { OpenShared } from './share';
 import { UpdateBanner, VERSION } from './update';
 
 /* ---------- current user ---------- */
@@ -60,6 +61,7 @@ function route(path: string): { el: ReactNode; perm: Perm | Perm[] } | null {
 export function App() {
   const user = useSession(); const path = usePath(); const db = useDb();
   const list = useMemo(() => (user && user.role !== 'employee' ? computeAlerts(db).filter((a) => a.kind !== 'employee_doc' || allowed(user.role, 'hr')) : []), [db, user]);
+  if (path.startsWith('/open/')) return <><OpenShared link={path.slice(6)} /><Toaster /></>;
   if (!user) return <><Login /><Toaster /><UpdateBanner /></>;
   return (
     <UserCtx.Provider value={user}><AlertCtx.Provider value={list}>
